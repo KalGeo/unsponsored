@@ -116,6 +116,7 @@ Nothing is downloaded or shared for this. Every install works it out alone.
     npm test              # filters, probation rules, the judge's edge rule, and the eye against glyphs rendered by Chrome
     npm run harness       # serves two stand-in pages with known answers on :8377
     npm run firefox       # runs those pages in a separate headless Firefox with the extension loaded
+    npm run chrome        # the same in a separate headless Chrome
 
 The harness has two layouts, on two host names so each gets its own filters:
 
@@ -148,7 +149,8 @@ Firefox of its own with a throwaway profile, loads the extension as a temporary
 add-on, and checks four things: the extension finds the grid's filter by
 itself, confirms it on the second visit, and passes the feed and the grid.
 `--mode=hide` runs it in remove mode (the default is outline, so the eye takes
-part), `--show` opens a window. Screenshots land in `test/harness/out/firefox`.
+part), `--show` opens a window. `npm run chrome` does the same checks in a
+Chrome of its own; both take `--addon=dist/….zip` to test a built package. Screenshots land in `test/harness/out/firefox`.
 
 To check the eye against a saved 1:1 screenshot instead:
 `node test/harness/check.mjs <outDir> <screenshot> [--name=grid]`.

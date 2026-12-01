@@ -422,11 +422,13 @@ upload. The code goes public on GitHub (decided the same day).
 *Done when:* it installs from both stores.
 *So far (2026-12-01):* licence GPL-3.0; version 1.0.0; `tools/package.py`
 builds one package per store, each with the manifest keys its browser uses
-(the Firefox one passes the test pages; the Chrome one is not yet loaded
-anywhere); `PRIVACY.md`; the forms' texts in `store/listing.md`, checked
-against the stores' pages. Not done: the public repository, the contact
-address, the screenshots and the tile as image files, the developer accounts,
-the submissions themselves.
+; `PRIVACY.md`; the forms' texts in `store/listing.md`, checked
+against the stores' pages; the code is public at
+https://github.com/KalGeo/unsponsored; three screenshots and the tile, taken
+by `store/shots.mjs` from a made-up feed with the extension running on it.
+Both packages pass the test pages when loaded as built (`npm run chrome` and
+`npm run firefox` with `--addon`). Not done: the contact address, the
+submissions themselves.
 
 **M5 — Facebook in depth.**
 Whatever Facebook labels as paid outside the feed (Marketplace, video,

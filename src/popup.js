@@ -82,7 +82,10 @@ async function showStats() {
   }
 }
 
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+// Opened as a page with ?url=<match pattern>, the popup describes the tab showing that
+// address instead of the tab in front (store/shots.mjs takes its picture that way).
+const other = new URLSearchParams(location.search).get('url');
+const [tab] = await chrome.tabs.query(other ? { url: other } : { active: true, currentWindow: true });
 tabId = tab ? tab.id : null;
 try { site = /^https?:$/.test(new URL(tab.url).protocol) ? canonSite(new URL(tab.url).hostname) : ''; } catch { site = ''; }
 if (site) {

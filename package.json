@@ -8,6 +8,7 @@
     "test": "node --test test/*.test.mjs",
     "harness": "node test/harness/server.mjs",
     "firefox": "node test/harness/firefox.mjs",
+    "chrome": "node test/harness/chrome.mjs",
     "package": "python3 tools/package.py"
   }
 }

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Townsquare</title>
+<!--
+  A made-up site with a feed, for the store screenshots (store/shots.mjs). Nobody in
+  it is real. The extension runs on it for real: two of the posts carry the label
+  "Sponsored" under the name, the way a feed labels a paid post.
+-->
+<style>
+  body { margin: 0; background: #d9dde4; font: 15px/22px system-ui, sans-serif; color: #16181d; }
+  #stage { position: relative; width: 1280px; height: 800px; overflow: hidden; background: #eef0f3; }
+  .top { display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 24px; background: #fff; border-bottom: 1px solid #e1e4e9; }
+  .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: #3a5a40; }
+  .search { width: 300px; padding: 7px 14px; border-radius: 999px; background: #eef0f3; color: #5b616e; font-size: 14px; }
+  .me { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #c9ced8; }
+  .cols { display: flex; justify-content: center; gap: 24px; padding-top: 20px; }
+  .side { width: 232px; font-size: 14px; color: #3d4350; }
+  .side h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5b616e; }
+  .side div { padding: 7px 0; }
+  #col { width: 640px; height: 724px; overflow: hidden; }
+  .feed { width: 600px; margin: 0 auto; }
+  .post { margin-bottom: 16px; padding: 16px; background: #fff; border-radius: 12px; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .av { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+  .name { font-weight: 600; line-height: 20px; }
+  .sub { font-size: 13px; line-height: 18px; color: #5b616e; }
+  .post p { margin: 0 0 12px; }
+  .pic { height: 190px; border-radius: 8px; }
+  .cta { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #eef0f3; font-size: 14px; }
+  .cta b { padding: 6px 14px; border-radius: 6px; background: #16181d; color: #fff; font-weight: 500; }
+  .foot { margin-top: 12px; font-size: 13px; color: #5b616e; }
+</style>
+
+<main id="stage">
+  <div class="top"><div class="brand">Townsquare</div><div class="search">Search the square</div><div class="me"></div></div>
+  <div class="cols">
+    <div class="side">
+      <h2>Your places</h2>
+      <div>Home</div><div>Neighbours</div><div>Events</div><div>Marketplace</div><div>Saved</div>
+    </div>
+    <div id="col">
+      <div class="feed">
+        <article class="post">
+          <div class="head"><div class="av" style="background:#7a9e7e"></div><div><div class="name">Hiking club</div><div class="sub">2 h</div></div></div>
+          <p>Sunday's route is confirmed. We leave from the square at eight.</p>
+          <div class="pic" style="background: linear-gradient(160deg, #a9c9a4 0%, #5f8f73 55%, #2f5d50 100%)"></div>
+          <div class="foot">14 replies</div>
+        </article>
+        <article class="post">
+          <div class="head"><div class="av" style="background:#e0a458"></div><div><div class="name">Northwind Tickets</div><div class="sub">Sponsored</div></div></div>
+          <p>Winter concerts are on sale. Book early and save.</p>
+          <div class="pic" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%)"></div>
+          <div class="cta"><span>northwind.example</span><b>Book now</b></div>
+        </article>
+        <article class="post">
+          <div class="head"><div class="av" style="background:#8d99ae"></div><div><div class="name">Eleni P.</div><div class="sub">5 h</div></div></div>
+          <p>Does anyone have a ladder I could borrow this weekend?</p>
+          <div class="foot">6 replies</div>
+        </article>
+        <article class="post">
+          <div class="head"><div class="av" style="background:#b56576"></div><div><div class="name">Harbour Bakery</div><div class="sub">Sponsored</div></div></div>
+          <p>Two loaves for the price of one, every morning before nine.</p>
+          <div class="pic" style="background: linear-gradient(135deg, #eaac8b 0%, #b56576 100%)"></div>
+          <div class="cta"><span>harbourbakery.example</span><b>See the menu</b></div>
+        </article>
+        <article class="post">
+          <div class="head"><div class="av" style="background:#6d597a"></div><div><div class="name">Book circle</div><div class="sub">Yesterday</div></div></div>
+          <p>Next month we read something short. Suggestions below, please.</p>
+          <div class="pic" style="background: linear-gradient(160deg, #cdb4db 0%, #6d597a 100%)"></div>
+          <div class="foot">23 replies</div>
+        </article>
+        <article class="post">
+          <div class="head"><div class="av" style="background:#457b9d"></div><div><div class="name">Theo M.</div><div class="sub">Yesterday</div></div></div>
+          <p>The ferry timetable changes on Monday. The early boat is now at 6:40.</p>
+          <div class="foot">3 replies</div>
+        </article>
+      </div>
+    </div>
+    <div class="side">
+      <h2>This week</h2>
+      <div>Street market, Saturday</div><div>Library open late</div><div>Choir rehearsal</div>
+    </div>
+  </div>
+</main>
+</html>

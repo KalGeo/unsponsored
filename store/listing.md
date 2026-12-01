@@ -37,15 +37,18 @@ primary category field; whether it is required is not stated there).
 
 **Homepage / support:** https://github.com/KalGeo/unsponsored
 
-**Images:**
+**Images** (`node store/shots.mjs` retakes them: the extension working on a
+made-up feed, `store/stage/feed.html`, in a Firefox of its own):
 
 - Icon: `icons/icon-128.png` (96 px of artwork inside 128, as Chrome asks).
-- Screenshots: 1280×800, between 1 and 5 on Chrome; Firefox recommends the same
-  size. To take, from a staged page, not a real feed:
-  1. the same feed with the sponsored post and without it;
-  2. a post folded into a bar, with *Show* and *Not an ad*;
-  3. the popup open beside an ad blocker's button.
-- Small promo tile 440×280 (optional on Chrome): the tile on the design canvas.
+- `store/screenshot-1.png`: the same feed before and after. 1280×800.
+- `store/screenshot-2.png`: sponsored posts folded into bars, with *Show* and
+  *Not an ad*. 1280×800.
+- `store/screenshot-3.png`: the popup over the feed. 1280×800.
+- `store/tile-440x280.png`: the small promo tile (optional on Chrome).
+
+Chrome takes between 1 and 5 screenshots at 1280×800 or 640×400; Firefox
+recommends 1280×800.
 
 ## Chrome Web Store, privacy tab
 

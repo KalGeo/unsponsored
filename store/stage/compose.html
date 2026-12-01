@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Unsponsored store images</title>
+<!--
+  Lays out the store images from the raw screenshots store/shots.mjs took of the
+  staged feed and of the popup:  ?shot=1  before and after,  ?shot=3  the popup over
+  the feed,  ?shot=tile  the 440x280 tile. The script screenshots #out.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
+<style>
+  body { margin: 0; background: #888; font-family: Inter, system-ui, sans-serif; color: #f4f5f7; }
+  #out { position: relative; overflow: hidden; background: #16181d; }
+  h1, h2 { margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+  em { font-style: normal; color: #ffd43b; }
+  .mark { display: flex; align-items: center; gap: 14px; }
+
+  .one { width: 1280px; height: 800px; box-sizing: border-box; padding: 40px 56px 0; }
+  .one h1 { font-size: 40px; line-height: 48px; }
+  .one .pair { display: flex; gap: 40px; margin-top: 28px; }
+  .one .pane { width: 564px; }
+  .one .cap { margin-bottom: 12px; font-size: 16px; line-height: 22px; color: #c9cdd6; }
+  .one .cap b { color: #f4f5f7; font-weight: 500; }
+  .one .pane img { display: block; width: 564px; height: 640px; object-fit: cover; object-position: top center; border-radius: 14px 14px 0 0; }
+
+  .three { width: 1280px; height: 800px; }
+  .three .bg { display: block; width: 1280px; height: 800px; }
+  .three .popup { position: absolute; top: 14px; right: 24px; border-radius: 12px; box-shadow: 0 18px 48px rgba(22, 24, 29, 0.35), 0 0 0 1px rgba(22, 24, 29, 0.12); }
+
+  .tile { width: 440px; height: 280px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; }
+  .tile .mark div { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 40px; letter-spacing: -0.02em; }
+  .tile h2 { font-size: 26px; line-height: 32px; letter-spacing: -0.01em; }
+  .tile p { margin: 10px 0 0; font-size: 14px; line-height: 20px; color: #c9cdd6; }
+</style>
+
+<div id="out"></div>
+
+<script>
+  const shot = new URLSearchParams(location.search).get('shot');
+  const out = document.getElementById('out');
+  if (shot === '1') {
+    out.className = 'one';
+    out.innerHTML = `
+      <h1>Hides sponsored posts your ad blocker <em>misses.</em></h1>
+      <div class="pair">
+        <div class="pane"><div class="cap"><b>Before.</b> Sponsored posts sit between your friends' posts.</div><img src="../raw/before.png" alt=""></div>
+        <div class="pane"><div class="cap"><b>With Unsponsored.</b> The same feed, without them.</div><img src="../raw/after.png" alt=""></div>
+      </div>`;
+  } else if (shot === '3') {
+    out.className = 'three';
+    out.innerHTML = `<img class="bg" src="../raw/after-full.png" alt=""><img class="popup" src="../raw/popup.png" alt="">`;
+  } else {
+    out.className = 'tile';
+    out.innerHTML = `
+      <div class="mark"><img src="../../icons/icon.svg" width="56" height="56" alt=""><div>Unsponsored</div></div>
+      <div><h2>Hides sponsored posts your ad blocker <em>misses.</em></h2><p>For Facebook and other feeds. Nothing leaves your browser.</p></div>`;
+  }
+</script>
+</html>
