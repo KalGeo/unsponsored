@@ -1,0 +1,86 @@
+/* What happens to a block marked data-unsponsored="ad" depends on the mode set on
+   <html>, and on whether its filter is still on probation (data-unsponsored-state). */
+
+/* ---- outline: for checking ---- */
+
+html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"] {
+  outline: 3px solid #e02424 !important;
+  outline-offset: -3px !important;
+}
+html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
+  content: "Unsponsored \25B8  " attr(data-unsponsored-via) " \00B7  " attr(data-unsponsored-state);
+  display: block;
+  padding: 3px 10px;
+  font: 600 11px/1.5 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: #e02424;
+}
+
+/* ---- bar: "collapse" mode, and any filter on probation in "remove" mode ----
+   The bar is the block's own ::before and ::after, laid out side by side. Nothing
+   is inserted into the page, which frameworks do not forgive. A click on the right
+   end means "not an ad" (NOT_AD_ZONE in content.js); anywhere else shows the block. */
+
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]),
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]) {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  cursor: pointer !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]) > *,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]) > * {
+  display: none !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open])::before,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
+  content: "\201C" attr(data-unsponsored-label) "\201D  post hidden \00B7  Show" !important;
+  display: block !important;
+  position: static !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 4px 0 !important;
+  padding: 7px 12px 7px 36px !important;
+  border-radius: 8px !important;
+  font: 13px/20px system-ui, sans-serif !important;
+  text-align: left !important;
+  /* The page's own text colour, so the bar reads on light and on dark sites alike. */
+  color: inherit !important;
+  opacity: 0.8 !important;
+  /* The mark (icons/icon-small.svg), inline: nothing is fetched. */
+  background: rgba(127, 127, 127, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%2316181D'/%3E%3Crect x='12' y='38' width='104' height='52' rx='26' fill='%23F4F5F7'/%3E%3Cpath d='M27 101 L101 27' stroke='%2316181D' stroke-width='36' stroke-linecap='round'/%3E%3Cpath d='M26.5 101.5 L101.5 26.5' stroke='%23FFD43B' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 10px 50% / 18px 18px !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
+  content: "Unsponsored is trying \201C" attr(data-unsponsored-label) "\201D  on this site \00B7  Show" !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open])::after,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::after {
+  content: "Not an ad" !important;
+  display: block !important;
+  position: static !important;
+  flex: 0 0 96px !important;
+  box-sizing: border-box !important;
+  width: 96px !important;
+  height: auto !important;
+  margin: 4px 0 !important;
+  padding: 7px 0 !important;
+  border-radius: 8px !important;
+  font: 13px/20px system-ui, sans-serif !important;
+  text-align: center !important;
+  color: inherit !important;
+  opacity: 0.8 !important;
+  background: rgba(127, 127, 127, 0.16) !important;
+}
+
+/* ---- remove: a confirmed filter's block is simply gone ---- */
+
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) {
+  display: none !important;
+}

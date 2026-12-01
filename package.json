@@ -1,0 +1,13 @@
+{
+  "name": "unsponsored",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "harness": "node test/harness/server.mjs",
+    "firefox": "node test/harness/firefox.mjs",
+    "package": "python3 tools/package.py"
+  }
+}

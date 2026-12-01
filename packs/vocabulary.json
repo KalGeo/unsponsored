@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "note": "Words sites paint on paid content, by language. Only words that mean paid: no Featured, Recommended, Suggested, Partner. English is always tried; the others when the page or the browser is in that language. Single words only for now. English was checked on live sites; the rest are best-effort. A wrong word is harmless: it matches nothing, or fails probation.",
+  "words": {
+    "en": ["Ad", "Advertisement", "Sponsored", "Promoted"],
+    "el": ["Διαφήμιση", "Χορηγούμενη", "Χορηγούμενο"],
+    "de": ["Anzeige", "Werbung", "Gesponsert"],
+    "fr": ["Publicité", "Sponsorisé", "Sponsorisée", "Commandité"],
+    "es": ["Publicidad", "Patrocinado", "Patrocinada", "Anuncio", "Promocionado"],
+    "it": ["Sponsorizzato", "Sponsorizzata", "Pubblicità", "Inserzione"],
+    "pt": ["Patrocinado", "Patrocinada", "Publicidade", "Anúncio", "Promovido"],
+    "nl": ["Gesponsord", "Advertentie", "Gepromoot"],
+    "pl": ["Sponsorowane", "Sponsorowany", "Reklama", "Promowane"],
+    "tr": ["Sponsorlu", "Reklam"],
+    "ru": ["Реклама"],
+    "uk": ["Реклама", "Спонсоровано"],
+    "bg": ["Реклама", "Спонсорирано"],
+    "sv": ["Sponsrad", "Sponsrat", "Annons", "Reklam"],
+    "da": ["Sponsoreret", "Annonce", "Reklame"],
+    "nb": ["Sponset", "Annonse", "Reklame"],
+    "no": ["Sponset", "Annonse", "Reklame"],
+    "fi": ["Sponsoroitu", "Mainos"],
+    "cs": ["Sponzorováno", "Reklama"],
+    "hu": ["Szponzorált", "Hirdetés"],
+    "ro": ["Sponsorizat", "Publicitate", "Reclamă"],
+    "ja": ["広告", "スポンサー"],
+    "zh": ["广告", "廣告", "赞助", "贊助", "推广"],
+    "ko": ["광고", "스폰서"]
+  }
+}

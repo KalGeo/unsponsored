@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "note": "Filters that ship with the extension. facebook.com in English was verified on the live site on 2026-11-30 (\"Ad\" in the feed at 13px, \"Sponsored\" above the side column at 17px). Entries with a lang apply only to pages in that language; their words are best-effort and unverified.",
+  "filters": [
+    {"v": 1, "site": "facebook.com", "label": "Ad", "edge": "top", "reach": 130, "scope": "section", "sizes": [13]},
+    {"v": 1, "site": "facebook.com", "label": "Sponsored", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17]},
+    {"v": 1, "site": "facebook.com", "label": "Διαφήμιση", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "el"},
+    {"v": 1, "site": "facebook.com", "label": "Χορηγούμενη", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "el"},
+    {"v": 1, "site": "facebook.com", "label": "Anzeige", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "de"},
+    {"v": 1, "site": "facebook.com", "label": "Gesponsert", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "de"},
+    {"v": 1, "site": "facebook.com", "label": "Publicité", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "fr"},
+    {"v": 1, "site": "facebook.com", "label": "Sponsorisé", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "fr"},
+    {"v": 1, "site": "facebook.com", "label": "Anuncio", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "es"},
+    {"v": 1, "site": "facebook.com", "label": "Publicidad", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "es"},
+    {"v": 1, "site": "facebook.com", "label": "Inserzione", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "it"},
+    {"v": 1, "site": "facebook.com", "label": "Sponsorizzato", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "it"},
+    {"v": 1, "site": "facebook.com", "label": "Anúncio", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "pt"},
+    {"v": 1, "site": "facebook.com", "label": "Patrocinado", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "pt"},
+    {"v": 1, "site": "facebook.com", "label": "Advertentie", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "nl"},
+    {"v": 1, "site": "facebook.com", "label": "Gesponsord", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "nl"},
+    {"v": 1, "site": "facebook.com", "label": "Reklama", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "pl"},
+    {"v": 1, "site": "facebook.com", "label": "Sponsorowane", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "pl"},
+    {"v": 1, "site": "facebook.com", "label": "Reklam", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "tr"},
+    {"v": 1, "site": "facebook.com", "label": "Sponsorlu", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "tr"},
+    {"v": 1, "site": "facebook.com", "label": "Реклама", "edge": "top", "reach": 130, "scope": "section", "sizes": [13, 17], "lang": "ru"}
+  ]
+}

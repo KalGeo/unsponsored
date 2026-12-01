@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Unsponsored</title>
+<style>
+  /* Sized to fit the 600px a browser gives a popup. System fonts only: the extension
+     makes no network requests, not even for a typeface. */
+  :root {
+    color-scheme: light dark;
+    --ink: #16181d; --paper: #fff; --soft: #eef0f3; --line: #e1e4e9; --dim: #5b616e; --accent: #ffd43b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #f4f5f7; --paper: #1d1f24; --soft: #2b2d33; --line: #3a3d45; --dim: #b3b8c2; }
+  }
+  [hidden] { display: none !important; }
+  body { width: 308px; margin: 0; padding: 16px; font: 13px/18px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 18px; line-height: 22px; letter-spacing: -0.01em; }
+  #what { margin: 0; font-size: 12px; line-height: 16px; color: var(--dim); }
+  fieldset { margin: 0 0 14px; padding: 0; border: 0; }
+  legend, summary { padding: 0; margin-bottom: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+  small { color: var(--dim); }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .modes label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 8px; background: var(--soft); cursor: pointer; }
+  .modes label:has(input:checked) { background: #16181d; color: #fff; font-weight: 500; }
+  .modes input { margin: 0; accent-color: var(--accent); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; cursor: pointer; }
+  .row:not([hidden]) + .row { border-top: 1px solid var(--line); }
+  .row input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+
+  ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  li { padding: 4px 10px; border-radius: 999px; background: var(--soft); }
+  button.link { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--dim); text-decoration: underline; cursor: pointer; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stats div { padding: 8px 10px; border-radius: 8px; background: var(--soft); font-size: 12px; line-height: 16px; color: var(--dim); }
+  .stats b { display: block; font-size: 20px; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
+  #note.error { color: #d92d20; }
+
+  details { margin-bottom: 14px; }
+  summary { margin: 0; cursor: pointer; }
+  details > * + * { margin-top: 8px; }
+  input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
+  details label.check { display: flex; align-items: baseline; gap: 8px; }
+  details p { margin-bottom: 0; font-size: 12px; color: var(--dim); }
+  footer { padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--dim); }
+</style>
+
+<header>
+  <img src="../icons/icon-32.png" width="32" height="32" alt="">
+  <div>
+    <h1>Unsponsored</h1>
+    <p id="what">Works beside your ad blocker</p>
+  </div>
+</header>
+
+<fieldset>
+  <legend>A sponsored post is</legend>
+  <div class="modes">
+    <label><input type="radio" name="mode" value="hide"> Removed</label>
+    <label><input type="radio" name="mode" value="collapse"> Folded to a bar</label>
+    <label><input type="radio" name="mode" value="highlight"> Outlined</label>
+    <label><input type="radio" name="mode" value="off"> Left alone</label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>Where</legend>
+  <label class="row" id="siteRow" hidden><span>On <span id="siteName"></span></span><input type="checkbox" id="siteOn"></label>
+  <label class="row"><span>Look for sponsored posts on every site</span><input type="checkbox" id="discover"></label>
+</fieldset>
+
+<fieldset id="siteFilters" hidden>
+  <legend>Labels on this site</legend>
+  <ul id="filters"></ul>
+  <button class="link" id="forget" hidden>Forget what was learned on this site</button>
+</fieldset>
+
+<fieldset>
+  <legend>This tab</legend>
+  <div class="stats">
+    <div><b id="s-ads">–</b>found</div>
+    <div><b id="s-reader">–</b>read in the page</div>
+    <div><b id="s-eye">–</b>seen on screen</div>
+  </div>
+  <p id="note"></p>
+</fieldset>
+
+<details>
+  <summary>More</summary>
+  <label for="extraWords">Extra label words to look for</label>
+  <input type="text" id="extraWords" placeholder="comma-separated, e.g. Advert, Paid">
+  <p>Found both ways: <span id="s-both">–</span> · screen looks: <span id="s-looks">–</span></p>
+  <label class="check dev" hidden><input type="checkbox" id="eye"> Eye <small>reads the screen's pixels</small></label>
+  <label class="check dev" hidden><input type="checkbox" id="reader"> Reader <small>instant, from layout</small></label>
+  <label class="check dev" hidden><input type="checkbox" id="devHooks"> Developer hooks <small>unpacked builds only</small></label>
+</details>
+
+<footer>Nothing leaves your browser. No account, no server.</footer>
+
+<script type="module" src="popup.js"></script>

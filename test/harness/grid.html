@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Unsponsored harness — grid</title>
+<!--
+  A second layout, unlike the feed in every way a filter can describe:
+    - a grid of cards in three columns, not one column of posts
+    - the label ("Promoted") is plain text, at the BOTTOM of the card
+    - a different font
+  It plants the same word where it must not count: at the top of a card, inside a
+  sentence, split across elements, and inside a picture.
+
+  Variants, by query string:
+    ?discover   install no filter: the extension has to find "Promoted" by itself
+                (add &fresh to make it forget this site first)
+    ?all        every card carries the label: a word on every item is not a label
+    ?none       the vocabulary word appears nowhere
+    ?caps       the label is painted in capitals, spaced, in another font
+    ?wrapped    every card sits alone inside two wrappers that have no box of their
+                own (display: contents), the way LinkedIn builds its feed
+-->
+<style>
+  html { background: #fafaf7; }
+  body { margin: 0; font-family: Verdana, "DejaVu Sans", sans-serif; font-size: 14px; color: #222; }
+  header { display: flex; gap: 24px; align-items: baseline; padding: 14px 32px; border-bottom: 1px solid #ddd; background: #fff; }
+  header strong { font-size: 20px; }
+  header nav { display: flex; gap: 16px; font-size: 13px; color: #555; }
+  main { display: grid; grid-template-columns: repeat(3, 300px); gap: 20px; padding: 24px 32px; }
+  .card { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e2dc; border-radius: 6px; overflow: hidden; }
+  .card canvas { display: block; width: 100%; height: 130px; }
+  .kicker { margin: 10px 14px 0; font-size: 12px; color: #767676; }
+  .card h2 { margin: 4px 14px 0; font-size: 16px; line-height: 21px; }
+  .card p { margin: 6px 14px 0; font-size: 13px; line-height: 18px; color: #444; flex: 1; }
+  .meta { margin: 10px 14px 12px; font-size: 12px; line-height: 16px; color: #767676; }
+  .caps .meta .lab { font: bold 11px/16px Georgia, "DejaVu Serif", serif; text-transform: uppercase; letter-spacing: 1.5px; }
+  #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 300px; }
+</style>
+
+<header><strong>The Daily Grid</strong><nav><span>World</span><span>Business</span><span>Science</span><span>Sport</span><span>Promotions</span></nav></header>
+<main id="grid"></main>
+<div id="result">running…</div>
+
+<script src="/src/blocks.js"></script>
+<script src="/src/reader.js"></script>
+<script src="/src/templates.js"></script>
+<script src="/test/harness/common.js"></script>
+<script>
+(async () => {
+  const { picture, rectOf, inView } = Harness;
+  const q = new URLSearchParams(location.search);
+  const WORD = q.has('none') ? 'Featured' : 'Promoted';   // "Featured" is not in the ad vocabulary
+  if (q.has('caps')) document.documentElement.classList.add('caps');
+  const truth = [];
+
+  // meta: the footer line. `ad` cards carry the label there, alone.
+  // split: the footer is "<b>Promoted</b> by the editors" — once in the first row (on
+  //        screen) and once in the last (below the fold), because the reader checks
+  //        the two cases differently.
+  // kicker: the small line at the TOP of the text; "Promoted" there is a section name, not a label.
+  const cards = [
+    { kicker: 'World', title: 'Harbour bridge reopens after a year of repairs', text: 'Traffic returned on Monday morning.', meta: 'World · 2h ago' },
+    { kicker: 'Science', title: 'A quieter way to cool a data centre', text: 'Engineers promoted the idea for a decade before anyone built it.', split: true },
+    { kicker: 'Offer', title: 'Standing desks, 30% off this week', text: 'Free delivery on every order.', ad: true },
+    { kicker: 'Promoted', title: 'Players promoted from the academy this season', text: 'Promoted to the first team after ten years.', meta: 'Sport · 5h ago' },
+    { kicker: 'Business', title: 'Ferry operator orders four electric ships', text: 'The first enters service in 2028.', meta: 'Business · 6h ago' },
+    { kicker: 'Offer', title: 'Learn Greek in fifteen minutes a day', text: 'Start with a free lesson.', ad: true },
+    { kicker: 'Sport', title: 'Local club wins the regional cup', text: 'A late goal settled it.', meta: 'Sport · 8h ago' },
+    { kicker: 'World', title: 'The village that moved uphill', text: 'Forty houses, one church and a bakery.', meta: 'World · 9h ago' },
+    { kicker: 'Science', title: 'Why the night sky is getting brighter', text: 'Satellites are only part of the answer.', meta: 'Science · 11h ago' },
+    { kicker: 'Offer', title: 'Fibre broadband with no contract', text: 'Check availability at your address.', ad: true },
+    { kicker: 'Business', title: 'A bakery chain bets on rye', text: 'Sales of dark bread doubled in two years.', meta: 'Business · 1d ago' },
+    { kicker: 'Sport', title: 'Marathon route changes for the spring race', text: 'The finish moves to the old stadium.', meta: 'Sport · 1d ago' },
+    { kicker: 'World', title: 'Night trains return to the coast line', text: 'Two departures a week from April.', split: true },
+    { kicker: 'Offer', title: 'Winter tyres fitted at your door', text: 'Book a slot in two minutes.', ad: true },
+    { kicker: 'Science', title: 'The glacier that grew', text: 'One valley is going the other way.', meta: 'Science · 2d ago' },
+  ];
+
+  const grid = document.getElementById('grid');
+  cards.forEach((c, idx) => {
+    const el = document.createElement('article');
+    el.className = 'card';
+    el.innerHTML = '<canvas width="300" height="130"></canvas><div class="kicker"></div><h2></h2><p></p><div class="meta"></div>';
+    const say = (s) => s.replace(/Promoted/g, WORD).replace(/promoted/g, WORD.toLowerCase());
+    el.querySelector('.kicker').textContent = say(c.kicker);
+    el.querySelector('h2').textContent = say(c.title);
+    el.querySelector('p').textContent = say(c.text);
+    const meta = el.querySelector('.meta');
+    if (c.ad || q.has('all')) {
+      const lab = document.createElement('span');
+      lab.className = 'lab';
+      lab.textContent = WORD;
+      meta.append(lab);
+      truth.push({ el: lab, word: WORD, block: el });
+    } else if (c.split) {
+      meta.innerHTML = `<b>${WORD}</b> by the editors`;    // a sentence spread over two elements
+    } else {
+      meta.textContent = c.meta;
+    }
+    if (q.has('wrapped')) {
+      const outer = document.createElement('div'), inner = document.createElement('div');
+      outer.style.display = inner.style.display = 'contents';
+      inner.append(el);
+      outer.append(inner);
+      grid.append(outer);
+    } else {
+      grid.append(el);
+    }
+    picture(el.querySelector('canvas'), idx + 7, WORD);
+  });
+
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  // What a user pointing at one of these cards would produce (measured, not guessed:
+  // the label's bottom is 12px above the card's bottom edge).
+  const FILTERS = [{ v: 1, site: location.hostname, label: 'Promoted', edge: 'bottom', reach: 50, scope: 'item', sizes: [12] }];
+
+  if (q.has('discover') || q.has('all') || q.has('none')) {
+    // Nothing is installed. The page only watches what the extension does by itself.
+    window.__harness = { watch: () => Harness.watch(truth) };
+    if (q.has('fresh')) Harness.dev({ cmd: 'forget', site: location.hostname });
+    setInterval(async () => {
+      const w = await Harness.watch(truth);
+      document.getElementById('result').textContent =
+        `${w.entries.map((e) => `${e.label}: ${e.state}`).join(', ') || 'no filter'} — ads ${w.ads.length}: bars ${w.bars}, gone ${w.gone}, untouched ${w.untouched} — wrong ${w.wrong.length}`;
+    }, 700);
+    return;
+  }
+
+  const readerReport = Harness.readerCheck(truth, FILTERS);
+  const scene = {
+    vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
+    truth: truth.map((t) => ({ word: t.word, rect: rectOf(t.el), block: rectOf(t.block) })).filter((t) => inView(t.rect)),
+    reader: readerReport,
+  };
+  // For check.mjs --name=grid: the eye against a 1:1 screenshot of this page.
+  const U = globalThis.Unsponsored;
+  const tpl = U.templates.build(FILTERS.map((f) => ({ word: f.label, sizes: U.templates.sizes([f]) })), devicePixelRatio, getComputedStyle(document.body).fontFamily);
+  await Promise.all([Harness.save('templates-grid.json', tpl), Harness.save('scene-grid.json', scene)]);
+
+  Harness.show(readerReport, null);
+  window.__harness = { scene, readerReport };
+  const extension = await Harness.extensionCheck(truth, FILTERS);
+  window.__harness.extension = extension;
+  Harness.show(readerReport, extension);
+  await Harness.save('extension-grid.json', extension);
+})();
+</script>
+</html>

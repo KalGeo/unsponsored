@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Unsponsored harness — feed</title>
+<!--
+  A stand-in feed that paints its labels the way the real site does (measured 2026-11-30):
+  the label is an SVG <use> chain nine references deep, organic posts carry a zero-size
+  "Learn More" decoy, and the post itself contains no label text. It also plants words
+  that must NOT be taken for a label. The page reports where every label really is, so a
+  screenshot of it is a test with known answers.
+-->
+<style>
+  html { background: #f0f2f5; }
+  html.dark { background: #18191a; color: #e4e6eb; }
+  body { margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 15px; color: #1c1e21; }
+  html.dark body { color: #e4e6eb; }
+  .layout { display: flex; justify-content: center; gap: 32px; padding: 16px; }
+  .feed { width: 680px; }
+  .post { margin-bottom: 16px; background: #fff; border-radius: 8px; }
+  html.dark .post, html.dark .side section { background: #242526; }
+  .head { display: flex; gap: 8px; padding: 12px 16px 0; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+  .name { font-weight: 600; line-height: 20px; }
+  .sub { font-size: 13px; line-height: 16px; color: #65686c; display: flex; }
+  html.dark .sub { color: #b0b3b8; }
+  .msg { padding: 8px 16px; line-height: 20px; }
+  .pic { display: block; width: 100%; height: 150px; }
+  .foot { padding: 8px 16px; font-size: 13px; color: #65686c; }
+  .comment { margin: 0 16px 8px 56px; padding: 8px 12px; border-radius: 16px; background: #f0f2f5; font-size: 13px; width: fit-content; }
+  html.dark .comment { background: #3a3b3c; }
+  .side { width: 300px; }
+  .side section { margin-bottom: 16px; padding: 12px; border-radius: 8px; }
+  .side h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; color: #65686c; }
+  html.dark .side h3 { color: #b0b3b8; }
+  .card { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .card canvas { width: 120px; height: 70px; border-radius: 8px; }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 260px; }
+</style>
+
+<div class="layout">
+  <div class="feed" id="feed"></div>
+  <div class="side" id="side"></div>
+</div>
+<div class="defs" id="defs"></div>
+<div id="result">running…</div>
+
+<script src="/src/blocks.js"></script>
+<script src="/src/reader.js"></script>
+<script src="/src/templates.js"></script>
+<script src="/test/harness/common.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('dark')) document.documentElement.classList.add('dark');
+  const SVG = 'http://www.w3.org/2000/svg';
+  const defs = document.getElementById('defs');
+  const measure = document.createElement('canvas').getContext('2d');
+  let uid = 0;
+  const truth = [];      // labels that are really painted: must be found
+  const ambiguous = [];  // a post whose entire text is "Ad": a person could not tell either; reported, not failed
+
+  // The live site's label: <use> → svg → use → svg → … → <text>.
+  function svgLabel(text, fontSize = 13, depth = 9) {
+    const ids = Array.from({ length: depth }, () => `L${uid++}`);
+    for (let i = 0; i < depth - 1; i++) {
+      const s = document.createElementNS(SVG, 'svg');
+      s.id = ids[i];
+      s.style.overflow = 'visible';
+      const u = document.createElementNS(SVG, 'use');
+      u.setAttribute('href', `#${ids[i + 1]}`);
+      s.append(u);
+      defs.append(s);
+    }
+    const holder = document.createElementNS(SVG, 'svg');
+    const t = document.createElementNS(SVG, 'text');
+    t.id = ids[depth - 1];
+    t.setAttribute('y', '0');
+    t.style.cssText = `fill: currentcolor; font-size: ${fontSize}px; overflow: visible;`;
+    t.textContent = text;
+    holder.append(t);
+    defs.append(holder);
+
+    measure.font = `${fontSize}px Helvetica, Arial, sans-serif`;
+    const w = measure.measureText(text).width;
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.style.cssText = `height: 16px; overflow: visible; vertical-align: -4px; width: ${w}px;`;
+    const use = document.createElementNS(SVG, 'use');
+    use.setAttribute('href', `#${ids[0]}`);
+    use.setAttribute('y', '12');
+    svg.append(use);
+    return { svg, use };
+  }
+
+  const { picture, rectOf, inView } = Harness;
+
+  function post({ who, label, msg, shift = 0, comment, pic = true, idx }) {
+    const el = document.createElement('div');
+    el.className = 'post';
+    const isAd = label === 'Ad' || label === 'Sponsored';
+    el.dataset.ad = isAd ? '1' : '';
+    el.innerHTML = `
+      <div class="head">
+        <canvas class="avatar" width="40" height="40"></canvas>
+        <div>
+          <div class="name"></div>
+          <div class="sub"><span class="lab" style="margin-left:${shift}px"></span><span>&nbsp;·&nbsp;</span><span>◔</span></div>
+        </div>
+      </div>
+      <div class="msg"></div>
+      ${pic ? '<canvas class="pic" width="680" height="150"></canvas>' : ''}
+      <div class="foot">12 comments · 3 shares</div>
+      ${comment ? '<div class="comment"></div>' : ''}`;
+    el.querySelector('.name').textContent = who;
+    el.querySelector('.msg').textContent = msg;
+    if (comment) el.querySelector('.comment').textContent = comment;
+    const { svg, use } = svgLabel(label);
+    el.querySelector('.lab').append(svg);
+    if (!isAd) {
+      // The decoy every organic post carries: a second chain, painted at zero size.
+      const d = svgLabel('Learn More');
+      d.svg.style.cssText = 'width: 0; height: 0; position: absolute;';
+      el.querySelector('.lab').append(d.svg);
+    }
+    picture(el.querySelector('.avatar'), idx + 100);
+    if (pic) picture(el.querySelector('.pic'), idx);
+    document.getElementById('feed').append(el);
+    if (isAd) truth.push({ el: use, word: label, block: el });
+    if (labels0.includes(msg)) ambiguous.push(el);
+    return el;
+  }
+
+  const labels0 = ['Ad', 'Sponsored'];
+  const posts = [
+    { who: 'Flea Market Finds', label: 'about an hour ago', msg: 'Κυριακή πρωί στην πλατεία, όπως κάθε μήνα.', comment: 'Ad' },
+    { who: 'Northwind Tickets', label: 'Ad', msg: 'Συναυλία — Σάββατο 12 Δεκεμβρίου 2026' },
+    { who: 'Add Adam', label: '18 hours ago', msg: 'Ad', pic: false },
+    { who: 'Gridforge', label: 'Ad', msg: 'Add more GPUs. Ads are not Ad-free.', shift: 0.5 },
+    { who: 'Vacuum tube amplifier.', label: '3 days ago', msg: 'At Ab Ad. Al Ah Ak Id Ed Ac Aa — Sponsored by nobody, Sponsor, Sponsors.', pic: false },
+    { who: 'Halden Semiconductors', label: 'Ad', msg: 'Download the whitepaper.', shift: 0.25 },
+    { who: 'Slow Travel Notes', label: 'November 27, 2026', msg: 'Ad astra.', comment: 'Sponsored' },
+    { who: 'Riverside Music School', label: 'Ad', msg: 'Masterclass Πιάνου.', shift: 0.75 },
+  ];
+  posts.forEach((p, idx) => post({ ...p, idx }));
+
+  const side = document.getElementById('side');
+  side.innerHTML = `
+    <section id="rail-ads"><h3>Sponsored</h3>
+      <div class="card"><canvas width="120" height="70"></canvas><div>Καιρός για αλλαγή!<br>warmhouse.example</div></div>
+      <div class="card"><canvas width="120" height="70"></canvas><div>Start running Ads!<br>adplatform.example</div></div>
+    </section>
+    <section><h3>Friend requests</h3><div class="card"><div>Theo Marlow · 5 mutual friends</div></div><div class="card"><div>Ad Adamson</div></div><div class="card"><div>See all</div></div></section>
+    <section><h3>Contacts</h3><div class="card"><div>Ines Calder</div></div><div class="card"><div>Bartholomew Quillfeather</div></div><div class="card"><div>Sponsored Sam</div></div></section>`;
+  side.querySelectorAll('canvas').forEach((c, i) => picture(c, i + 50));
+  const railText = document.createRange();
+  railText.selectNodeContents(side.querySelector('#rail-ads h3'));
+  truth.push({ el: railText, word: 'Sponsored', block: side.querySelector('#rail-ads') });
+
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  window.scrollTo(0, +q.get('y') || 0);
+  await new Promise((r) => requestAnimationFrame(r));
+
+  // The filters that describe this page: the built-in Facebook ones, named for this host.
+  const site = location.hostname;
+  const FILTERS = [
+    { v: 1, site, label: 'Ad', edge: 'top', reach: 130, scope: 'section', sizes: [13] },
+    { v: 1, site, label: 'Sponsored', edge: 'top', reach: 130, scope: 'section', sizes: [13, 17] },
+  ];
+  const U = globalThis.Unsponsored;
+  const readerReport = Harness.readerCheck(truth, FILTERS, ambiguous);
+
+  const scale = +q.get('scale') || devicePixelRatio;
+  const family = getComputedStyle(document.body).fontFamily;
+  const specs = FILTERS.map((f) => ({ word: f.label, sizes: U.templates.sizes([f]) }));
+  const tpl = U.templates.build(specs, scale, family);
+  const distractors = U.templates.build(['Add', 'Ads', 'Ab', 'At', 'Al', 'Id', 'Sponsor', 'Sponsors', 'ago'].map((word) => ({ word, sizes: [12, 13, 14, 16, 17, 18] })), scale, family);
+
+  const scene = {
+    vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, scrollY, dark: q.has('dark'),
+    truth: truth.map((t) => ({ word: t.word, rect: rectOf(t.el), block: rectOf(t.block) })).filter((t) => inView(t.rect)),
+    ambiguous: ambiguous.map(rectOf),
+    reader: readerReport,
+  };
+  await Promise.all([Harness.save('templates.json', tpl), Harness.save('distractors.json', distractors), Harness.save('scene.json', scene)]);
+
+  const note = `templates ${tpl.list.length} · labels in view ${scene.truth.length}`;
+  Harness.show(readerReport, null, note);
+  window.__harness = { scene, readerReport, templates: tpl.list.length };
+  const extension = await Harness.extensionCheck(truth, FILTERS, ambiguous);
+  window.__harness.extension = extension;
+  Harness.show(readerReport, extension, note);
+  await Harness.save('extension-feed.json', extension);
+})();
+</script>
+</html>

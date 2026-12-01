@@ -1,0 +1,730 @@
+# Unsponsored — design: any site, filters found without a server, user filters
+
+Status, 2026-12-01: **M1, M2 and M3 are built** (§6). M4 onwards is a plan.
+
+Written to be implemented milestone by milestone (§6). Thresholds are starting
+values, meant to be tuned.
+
+**Requirements set by the owner (2026-12-01):** no person reviews anything; it
+runs by itself; as little infrastructure as possible; it cannot be poisoned by
+bad actors. Those four together rule out a pool decided by votes (Appendix A
+explains why and keeps that design on record). The chosen design has no server
+and collects nothing: §5.
+
+## 1. The idea that makes the rest possible
+
+A classic ad-blocker filter is a CSS selector or URL pattern. It breaks when the
+site changes its markup, and two people writing a filter for the same ad rarely
+write the same one.
+
+Here a filter says **what a person sees**:
+
+> on `x.com`, hide the block that carries the word **"Promoted"**
+
+It names no class, id, attribute or URL. That has three consequences:
+
+1. **Resilient.** The site can rewrite its markup freely; the filter only breaks
+   if the visible label changes, which the site's own users would notice too.
+2. **Canonical.** Two users who point at the same kind of ad produce the *same*
+   filter, byte for byte. So does an install working alone: given the words
+   that mark ads, every install arrives at the same filter for a site without
+   being told (§5).
+3. **Harmless by construction.** A filter is a word and a few numbers. It cannot
+   run code, read data or load anything. The worst a bad one can do is hide a
+   block that shows a given word near its edge.
+
+**Decision: filters never contain selectors, scripts or URLs.** That is a
+deliberate limit, not a missing feature.
+
+### Out of scope
+
+- Network-level blocking and unlabelled banners. The extension targets
+  *labelled, in-feed* ads, the case conventional blockers lose. It is meant to run
+  alongside a network blocker, not replace one.
+- Labels that are pure images or icons, as shared filters. They can work locally
+  (§4.4) but are not shared until a normalised form exists.
+
+## 2. Filter model
+
+```jsonc
+{
+  "v": 1,
+  "site": "x.com",        // host suffix the filter applies to
+  "label": "Promoted",    // the painted word or short phrase
+  "edge": "top",          // block edge the label sits near: "top" | "bottom"
+  "reach": 130,           // max CSS px from that edge
+  "scope": "item",        // what may be hidden: "item" (an entry of a repeating list) |
+                          // "section" (an item, or else a standalone section)
+  "sizes": [13],          // optional hint: font sizes (CSS px) the label was seen at
+  "lang": "el"            // optional: use only on pages in this language
+}
+```
+
+**Identity.** `id = first 16 chars of base32(sha256("v1|" + site + "|" + norm(label)))`
+where `norm` is Unicode NFKC, lower-case, inner whitespace collapsed, trimmed.
+Only `site` and `label` identify a filter. `edge`, `reach`, `scope`, `sizes`
+and `lang` are *properties*: measured when the filter is created and merged when filters
+with the same id meet (mode for `edge`/`scope`, max for `reach`, union for
+`sizes`). Keeping them out of the identity is what lets independent users agree.
+
+**Site.** Host with a leading `www.`, `m.`, `mobile.`, `touch.` or `web.`
+removed. A filter applies when the page host equals `site` or ends with
+`"." + site`.
+
+**Validation**, applied to every filter from any source: label 2–40
+characters, not only digits or punctuation, not on the stoplist (§5.5);
+`reach` 20–400; unknown fields ignored; anything invalid dropped.
+
+### Local state
+
+Stored in `chrome.storage.local`, keyed by id:
+
+| field | meaning |
+|---|---|
+| `source` | `builtin`, `found`, `mine` or `subscribed` (§5). `mine` outranks `found`; `builtin` outranks both |
+| `state` | `probation`, `confirmed` or `rejected` (§5.3); `builtin` and `mine` start confirmed |
+| `enabled` | the user's own switch; **a user's explicit choice always wins** over any source |
+| `created` | timestamp |
+
+What a filter has matched (`seen`, `hits`, `items`, `loads`, `matches`,
+`lastMatch`, `wrong`) is kept under a separate storage key, `evidence`, by id.
+It changes with every page, and pages reconfigure whenever `filters` changes,
+so keeping the two apart keeps the pages quiet.
+
+`builtin` filters ship in `packs/builtin.json`. The current Facebook words move
+there (`facebook.com` + "Ad"/"Sponsored", `edge: top`, `reach: 130`).
+
+## 3. Engine changes
+
+The detectors are already site-agnostic; the Facebook-specific parts are the
+manifest match pattern, the word list and one constant.
+
+- **Activation.** The content script runs on every site (static
+  `<all_urls>` entry, `document_idle`) because finding filters (§5.3) happens
+  wherever the user goes. It must be cheap where there is nothing to find: the
+  first pass only asks the reader for vocabulary words; templates, screenshots
+  and observers start only after a word is found or a filter exists for the
+  site. A per-site switch and a master switch turn it off. The picker (§4) is
+  injected on demand with `chrome.scripting.executeScript`.
+- **Labels.** `reader.scan` and the template builder take the labels of the
+  page's active filters. Templates use `sizes ± 1` when the hint exists, else
+  11–18 px. *(Built in M1.)* A label found in a plain text node is drawn the
+  way its own element paints it: font family, size, weight, italics,
+  `text-transform`, letter spacing, all taken from the reader's hit. *(Built in
+  M2.)* A filter the extension found uses only that; built-in and user filters
+  keep the general guess as well, because their labels may be drawn in ways
+  the reader cannot describe (Facebook's SVG chain). Still to do: labels of
+  more than one word.
+- **Judge.** `blocks.locate(el, rect, { edge, reach, scope })`: the offset is
+  measured from the block's top or bottom edge per the filter. Each marked block
+  records the id of the filter that matched (`data-…-filter`).
+- **Collapsed bar.** *(Built in M2, differently from the first plan.)* The bar
+  is the block's own `::before` and `::after`, laid out side by side while the
+  block's children are hidden: the left part reads `"<label>" hidden · show`,
+  the right part `not an ad`. A click lands on the block itself, and where it
+  landed says which was meant. Nothing is inserted into the page (frameworks
+  break when foreign children appear) and nothing has to be kept positioned
+  over it, which an overlay would. Cost: no keyboard access to the two
+  actions, and the right-hand zone assumes left-to-right layout.
+
+## 4. How a user adds a filter
+
+The user should never need to know what a label, a block or a filter is.
+
+### 4.1 Point at an ad (main path)
+
+1. Popup → **Hide something on this page**. The page dims; blocks outline on hover
+   (using the existing list-item geometry). Wheel or arrow keys grow/shrink the
+   selection through qualifying ancestors. Esc cancels.
+2. The user clicks an ad, anywhere on it.
+3. **Label mining.** The extension works out what makes this block different
+   from its neighbours:
+   - `B` = the clicked block; `S` = up to 20 rendered siblings of the same geometry.
+   - For each, collect standalone painted words within 150 px of the top and of
+     the bottom edge (a `reader` mode that returns all words, not just known labels).
+   - Candidates = words in `B` that appear in under a third of `S`.
+   - Rank by rarity among siblings, then by a bundled list of usual suspects
+     ("Sponsored", "Promoted", "Ad", "Advertisement" and translations), then by
+     distance from the edge.
+4. One candidate → propose it. Several → show them as chips to choose from. None
+   → §4.4.
+5. **Preview.** Everything the new filter matches on the page is outlined, with
+   a count: *"Hides 4 of 23 posts on this page."* Save or cancel.
+   If it would hide more than half of the blocks, warn, require a second
+   confirmation, and leave it out of exports.
+
+`edge`, `reach`, `scope` and `sizes` are measured from the clicked example; the
+user is not asked.
+
+### 4.2 Select the word
+
+Select the label text → context menu → **Hide blocks labelled "…" on this site**.
+Goes straight to the preview step.
+
+### 4.3 Try here
+
+Most sites need nothing from the user: the extension finds the filter by itself
+(§5.3). **Try here** in the popup is for the sites where it did not, usually
+because the label is drawn so the reader cannot read it. It runs the eye over
+the vocabulary (§5.2) at common sizes on the current page, in outline mode,
+shows what it would hide, and the user keeps what is right.
+
+### 4.4 When the label cannot be read as text
+
+Mining finds no candidate (the label is drawn in a way the reader cannot see
+through). Ask: *"What does the label on this ad say?"* The typed word is verified
+by the eye on a fresh screenshot: it must be found inside the clicked block.
+Accepted → an ordinary text filter. Not found → offer a local-only filter that
+uses the label's pixels as its template (works on this device and zoom level;
+never shared).
+
+### 4.5 Managing
+
+- **Popup**, per site: on/off for the site, mode, the active filters with match
+  counts and switches, *Hidden on this page: N · show*.
+- **Options page**: all filters by site, import/export as JSON, subscriptions (§5.4).
+- **Share by hand**: a filter serialises to `fa1:<base64url JSON>`; pasting such
+  a string anywhere in the options page imports it (after validation and preview).
+
+## 5. Filters without a server
+
+Nothing is voted on, nothing is collected, nothing is hosted. Filters come from
+four places:
+
+| source | how it arrives | who is trusted |
+|---|---|---|
+| **builtin** | ships with the extension | the extension |
+| **found** | each install finds it by itself on the sites its user visits | nobody: the install checks with its own eyes |
+| **mine** | the user points at an ad (§4) | the user |
+| **subscribed** | a list the user chose to add (§5.4, optional) | whoever the user chose |
+
+### 5.1 Why this replaces the pool
+
+A pool exists to carry a filter from the person who made it to everyone else.
+But a filter here is canonical (§1): `x.com` + "Promoted" is what any install
+would write down after seeing two or three promoted posts. If the extension
+ships the short list of words sites use to mark ads, every install can reach
+that filter alone, in a few page views, on any site, including ones no other
+user has ever visited.
+
+Nothing travels, so there is nothing to forge, nobody to impersonate, nothing
+to moderate, and no data about users anywhere. Anonymity stops being a problem
+to solve because no report exists.
+
+What is given up: a label *outside* the vocabulary does not spread by itself.
+That is deliberate. Any automatic way to spread arbitrary words is also a way
+to hide a person's name or a topic from everyone, and stopping that takes
+either a reviewer or a price on identities (Appendix A). Arbitrary words travel
+only where a person chose to trust the source: their own filters and the lists
+they subscribe to.
+
+### 5.2 The ad vocabulary
+
+`packs/vocabulary.json`: the words for "Ad", "Advertisement", "Sponsored",
+"Promoted", "Paid partnership" in as many languages as can be gathered, keyed by
+language. It replaces `src/words.js`.
+
+- Only words that mean *paid*. "Featured", "Recommended", "Suggested",
+  "Partner" stay out: they mark things that are often not ads. A user who wants
+  them adds them (§4).
+- On a page, the words tried are those of the page's language (`<html lang>`),
+  the browser's UI language, and English.
+- It grows only with extension releases. That is the one thing a maintainer
+  does, when they feel like it; nothing waits on it.
+- A wrong translation is harmless: it either matches nothing or fails
+  probation (§5.3).
+
+This bet rests on something outside the project: paid content has to be visibly
+labelled in most markets (advertising disclosure rules such as the EU Digital
+Services Act and the FTC's in the US). A site can change its markup every week;
+it cannot drop the label.
+
+### 5.3 Finding a filter
+
+State is kept per `(site, word)` in `chrome.storage.local`.
+
+```
+ unseen ──(first hit)──▶ probation ──(evidence)──▶ confirmed
+                             │                         │
+                             └──(not an ad / too many hits)──▶ rejected
+```
+
+**First look** (`content.js`, `reader.scan(…, { light: true })`). On a site
+with no answer for a vocabulary word, the page is read for that word standing
+alone in a plain text node, inside an item of a repeating list, within 130 px
+of the item's top or bottom edge. This reads text nodes only: no observer, no
+screenshot, and no layout work on a page that does not contain the word. It
+runs when the page is ready, twice more while it settles, and after scrolling.
+When the word is found in several places, the placement seen most often is
+taken (a label sits in the same place in every ad; a headline does not), and
+a filter is stored on probation with that edge and a reach just past it.
+
+**Probation.** The eye is the judge. The reader says where the label should
+be; the block is touched only after the eye has seen the label there on a
+screenshot, and then it becomes a bar with `show · not an ad`, whatever the
+user's mode (in *outline* mode, an outline). So on a first visit an ad is
+visible for a moment and then folds; nothing disappears on the reader's word
+alone. Two counts are kept: `seen` (items where the reader placed the label)
+and `hits` (of those, the ones the eye confirmed).
+
+**Confirmed** when: at least 3 hits, on at least 2 page loads, `seen` is at
+most half of the list items looked at, and the user never clicked "not an ad".
+From then on the reader acts at once and the user's mode applies.
+
+**Rejected** when the user clicks "not an ad" on any hit, or `seen` exceeds
+half of the items over at least 10 items (the word is part of every entry, as
+on a classifieds site). Remembered, and not tried again on that site until the
+user chooses *Forget what was learned on this site* in the popup.
+
+**Kept honest.** A confirmed filter that matches more than half of the last
+100 items goes back to probation with a clean record. A user's own switch
+always wins. "Not an ad" on a built-in or user-made filter spares that block
+and is counted, but does not switch the filter off for the site.
+
+The rules are `src/discovery.js`; the numbers are in `RULES` there.
+
+Not found automatically: sections (scope `section`), and labels the reader
+cannot read (drawn as images or on a canvas). For those the user points (§4) or
+uses **Try here** (§4.3), which runs the eye over the vocabulary at common
+sizes for that one page.
+
+### 5.4 Subscriptions (optional)
+
+For labels outside the vocabulary that a group of people want to share. This is
+how filter lists have always worked, and it needs nothing from the project.
+
+- A list is a JSON file (the export format) at any HTTPS URL its author
+  controls: a gist, a repository, a personal site.
+- The user pastes the URL in the options page. The extension fetches it daily,
+  validates every entry (§2) and puts each through probation (§5.3) on that
+  device before it can hide anything.
+- The project keeps no directory of lists and hosts none.
+- Stated in the options page: the host of a list sees that an address fetched
+  it. That is the only network request the extension ever makes besides its
+  own updates, and only for users who subscribe.
+
+### 5.5 Limits that apply to every filter
+
+1. **Tiny grammar** (§1): no code, no selectors, no URLs.
+2. **Hit-rate cap**: a filter that hides most of a list is refused at creation
+   and demoted later (§5.3). Real ads are a minority of a feed.
+3. **Stoplist**: common interface words ("Like", "Reply", "Share", "Home",
+   "Follow", "Comments", their translations) can never be labels, from any
+   source.
+4. **Bars before removal**: anything not made by the user or shipped with the
+   extension starts in probation.
+5. **Every hidden block names the filter that hid it**, with `show` and
+   `not an ad` one click away.
+
+### 5.6 What can still go wrong
+
+| what | result |
+|---|---|
+| a site paints "Sponsored" on ordinary posts so the blocker hides them | its own readers see the false label too; past half of the list the filter falls back to bars |
+| a site stops labelling its ads | no filter can help; disclosure rules push the other way |
+| a site draws the label so the reader cannot read it | the eye still sees it; **Try here** or pointing (§4) |
+| a subscribed list is bad | the user chose it; tiny grammar, probation and the cap bound the damage; one click removes it |
+| a hostile extension update | protect the store account (two-factor); same exposure as any extension |
+| a site looks for the extension's marks in its own page | today the marks are fixed attribute names; before a public release, randomise them per page load and keep the counters out of the page |
+
+There is no row for forged votes, a breached server or leaked user data,
+because none of those exist.
+
+## 6. Milestones
+
+Each one leaves the extension working and releasable. Infrastructure needed for
+all of them: the extension store listing and the repository.
+
+**M1 — Any site, built-in filters.** *Built 2026-12-01.*
+`src/filters.js` (schema, validation, id, merge, storage, filters-for-host);
+`packs/builtin.json`; labels, sizes, edge, reach and scope driven by filters;
+filter id recorded on marked blocks.
+*Done when:* Facebook behaves exactly as today from the built-in pack; the
+harness has a second layout (plain-text label near the **bottom** edge,
+different list geometry) that passes for reader, eye and judge; unit tests for
+`filters.js`; existing tests still pass.
+*As built:* the content script already runs on every site and stays idle where
+no filter applies. Two faults found on the way and fixed: the
+reader could not tell, for a word below the fold, that it continued as a
+sentence in another element; and marking one block shifted the page under the
+other labels measured in the same pass. *Not verified:* the eye end to end
+inside the extension on the second layout (it needs the tab in front); the eye
+was checked there against a screenshot instead.
+
+**M2 — Finds ads by itself.** *Built 2026-12-01.*
+`packs/vocabulary.json`; content script on every site with the cheap first pass
+(§3); the probation state machine (§5.3); overlay collapsed bar with *show* /
+*not an ad* (§3); master and per-site switches in the popup.
+*Done when:* on the harness's second layout, with no filter installed, ads show
+as bars on the first load and follow the user's mode after the second; a layout
+where every item carries the word ends in `rejected`; one click on "not an ad"
+ends in `rejected`; a page with no vocabulary word takes no screenshot and adds
+no observer; state-machine unit tests.
+*As built:* all five checked in the browser on the harness grid
+(`?discover`, `?all`, `?none`, and `?caps` for a label in capitals, spaced, in
+another font), plus the "show" side of the bar. Default mode is now *remove*.
+Also built, beyond the list: labels drawn the way their element paints them
+(§3), and a popup line per filter of the site with its state.
+*First real site, LinkedIn (2026-12-01):* the first try folded only the post's
+header. LinkedIn wraps every post, alone, in elements with no box
+(`display: contents`), so in the markup a post has no siblings and the rows
+inside it looked like the list. `blocks.js` now goes by what is laid out, not
+by the markup's parent and children (harness: `?wrapped`). After that:
+"Promoted" found at the top edge, the whole post folded into a bar once the
+eye had seen the label (score 1.00).
+*Second real site, Instagram (2026-12-01, the owner's Chrome, no other
+blocker):* "Ad" found at the top edge (reach 43) with no help. The owner saw
+an ad while the filter was on probation with two of the three sightings it
+needs; the third confirmed it, and the next two ads in the feed were removed
+by the reader alone. This is the first confirmation on a real site.
+*Not verified:* any other real site. On Facebook and on a search results page
+with no labelled ads the extension correctly found nothing. *Known gaps:*
+text inside shadow DOM is not read; a comment or caption that consists of the
+label word alone, at the edge of a list item, counts as a sighting.
+
+**M3 — Firefox.** *Built and checked on Facebook 2026-12-01.*
+The same extension, from the same folder, in Firefox. That is where the full
+uBlock Origin still runs, so that is where a companion to it belongs (§7).
+*Done when:* in the owner's Firefox, with uBlock Origin on, Facebook's
+sponsored posts are hidden and the eye sees them.
+*As built:* one manifest for both browsers (`background.scripts` beside
+`service_worker`; a `gecko` id). One real difference found: for a label drawn
+through a chain of SVG references, Firefox's client rectangle also covers the
+empty viewports of the nested `<svg>`s, so a 13px label measured 31px tall and
+the reader took the text after it for part of a sentence. The reader now
+measures such a label by the part of that rectangle the bounding box of the
+painted shapes agrees with, which is the same in both browsers.
+`test/harness/firefox.mjs` (`npm run firefox`) runs the test pages in a
+separate, headless Firefox with the extension loaded: finding a filter by
+itself (bars, then confirmed), the feed and the grid, in outline and in remove
+mode, all pass on Firefox 161; the eye works there. Checked by hand the same
+way: the popup page, and *show* / *not an ad* on a bar.
+*On Facebook, in the owner's Firefox (2026-12-01):* in remove mode 12 sponsored
+posts found by the reader in one session; in outline mode a feed ad marked
+`eye+reader` and a second block outlined in the right column (2 found, 2 seen
+by the eye, 2 by the reader, 2 by both, 6 screen looks), the organic post
+above the ad untouched. So Facebook
+draws its label in Firefox in a way both detectors read with no change.
+*Correction, same day:* the owner has uBlock Origin switched off on
+facebook.com, so the check above ran without it. Repeated with uBlock Origin
+switched on there: with Unsponsored set to leave posts alone, many posts
+labelled "Ad" stayed visible, so uBlock Origin does not hide them; switched to
+outline, Unsponsored marked them, with no reload and nothing on the page
+broken. The milestone's condition is met.
+*Not verified:* any Firefox older than 161; Firefox for Android. The popup was
+taller than the 600px Firefox gives a popup; the redrawn one (§7, look) fits.
+
+**M4 — Release.**
+Chrome Web Store and Firefox Add-ons: icon, listing text (§7, positioning),
+privacy text, the reason for access to all sites. The `gecko` id is
+`unsponsored@kalgeo` (decided 2026-12-01); it cannot change after the first
+upload. The code goes public on GitHub (decided the same day).
+*Done when:* it installs from both stores.
+*So far (2026-12-01):* licence GPL-3.0; version 1.0.0; `tools/package.py`
+builds one package per store, each with the manifest keys its browser uses
+(the Firefox one passes the test pages; the Chrome one is not yet loaded
+anywhere); `PRIVACY.md`; the forms' texts in `store/listing.md`, checked
+against the stores' pages. Not done: the public repository, the contact
+address, the screenshots and the tile as image files, the developer accounts,
+the submissions themselves.
+
+**M5 — Facebook in depth.**
+Whatever Facebook labels as paid outside the feed (Marketplace, video,
+groups), and the label in other languages, as each case is found.
+*Done when:* each case found is hidden with no wrongly hidden post.
+
+**Later, only if asked for — User filters.**
+One path, not the full §4: select the word, right-click, "hide posts labelled
+like this here"; the filter goes through the same probation. The picker with
+label mining and preview, "Try here", the options page and import/export are
+not planned: as a companion (§7) the extension has to work on the few hard
+sites with nothing for the user to do.
+
+**Not planned — Subscriptions.** §5.4.
+
+## 7. Open decisions
+
+- The licence, and the contact address shown in the stores (M4).
+
+Decided (owner, 2026-12-01):
+
+- Unsponsored is a **companion** to the ad blocker the user already has. It
+  does not have to remove every ad. It is doing its job if it removes the
+  hard ones the regular blocker leaves behind (sponsored posts inside feeds).
+  What follows from that: a site or an ad format the regular blocker already
+  handles is not worth work here; a missed ad costs little, a wrongly hidden
+  post costs trust, so in doubt leave the post alone.
+- Look and words (2026-12-01): the icon is the struck-out label, ink and paper
+  with one yellow accent (README, *Look*). Not an eye: an extension that asks
+  for every site and takes screenshots should not have a logo that says "I am
+  watching". Tagline: "Hides sponsored posts your ad blocker misses." (no "the":
+  it does not claim to catch every one, and the listing says so). Tone:
+  plain, says what it does not do. "Facebook" appears in the description only,
+  never in the name or the icon.
+- Order of work: Firefox (M3), release (M4), Facebook in depth (M5). The
+  owner's uBlock Origin in Firefox leaves only Facebook's sponsored posts
+  (measured for Facebook on 2026-12-01, see M3; for other sites it is the
+  owner's impression), so other sites get no further work until
+  one is shown where the regular blocker fails. Finding filters by itself (M2)
+  stays on. In Chrome the full uBlock Origin no longer runs, only the more
+  limited uBlock Origin Lite; what that leaves behind is not measured.
+
+- The name is **Unsponsored**, everywhere.
+- "Look for ads on every site" is **on by default**. Bars first (§5.3) is the
+  safeguard.
+- Positioning: an ad blocker for Facebook and other sites. Facebook is the
+  headline because it is the verified case; the rest follows from §5. The
+  listing should say what it does in plain terms (hides sponsored posts in
+  feeds, works beside a regular ad blocker) so nobody expects banners and
+  video ads to go, and must not suggest any affiliation with Facebook (name
+  used descriptively, no logo).
+
+---
+
+## Appendix A. A pool decided by votes (not planned)
+
+Kept as a record of the alternative. It cannot meet the requirements at the top
+of this document: without accounts, one actor can pose as many, so votes need
+either a reviewer for anything risky or a price on identities (issuer, relay,
+collector). That is people or infrastructure, and it only makes forgery
+expensive, never impossible. Build none of this unless those requirements
+change.
+
+```
+ mine ──(kept 24h, opted in)──▶ candidates ──(agreement)──▶ trial ──(clean record)──▶ pool
+                                     ▲                         │                        │
+                                     └──────────────(goes stale)────────────────────────┘
+                                                        complaints: pool ⇄ disputed (shown as bars)
+```
+
+### A.1 Stages
+
+| stage | who has it | how it gets there |
+|---|---|---|
+| **mine** | its author | created locally; works at once |
+| **candidate** | nobody else | reported by opted-in users who created *or imported* it and kept it enabled 24 h with at least one match |
+| **trial** | a fraction of opted-in users, shown as collapsed bars with a "trial" tag | ≥ 3 `keep` votes, on ≥ 2 different days, from ≥ 2 networks; label is in the ad vocabulary (§B.9) or a maintainer approved it; median hit rate ≤ 50 %; passes validation |
+| **pool** | everyone | ≥ 3 days in trial, ≥ 20 `health` reports, `wrong` reports ≤ 2 % of them |
+| **disputed** | everyone, but forced to collapsed bars whatever the user's mode | `wrong` reports > 5 % of that week's `health` reports. Returns to pool when a week passes under 2 %, or a maintainer decides |
+| **stale** | removed everywhere on next sync | no `health` report for 14 days (the site changed its label) |
+
+"Kept and matched" is the vote, not "created": it is harder to fake by accident
+and it means the filter did something useful for a day.
+
+Votes are counted as reports, not as people: the server does not know who
+anyone is (§A.5). What keeps one actor from sending many is in §A.6.
+
+Complaints never delete a filter, they only make it visible again (disputed).
+Only silence deletes one. When a site renames its label, the old filter goes
+stale and users pointing at the new label create its replacement: the pool
+heals without anyone maintaining it.
+
+### A.2 What the extension sends (only if the user opted in)
+
+| message | when | contents |
+|---|---|---|
+| `keep` | once per filter, after 24 h enabled with ≥ 1 match | the filter (§2 fields), its hit rate rounded to a quarter |
+| `wrong` | user clicks "not an ad" | filter id |
+| `health` | at most once a week for each pool/trial filter that matched | filter id |
+
+A report with the name removed is not yet anonymous. These rules make it so:
+
+- **No identifier of any kind.** No install id, account, cookie, locale or
+  extension version. An install id, even hashed, would let the server join one
+  person's reports into the list of sites they use, and that list is the thing
+  to protect.
+- **One filter per request, never a batch.** Each queued report goes out at its
+  own random time within 48 h, in a body padded to a fixed size, so reports
+  cannot be joined by arriving together.
+- **Never sent:** URLs, page content, screenshots, what was hidden.
+- **Never shared, decided on the device:** filters for hosts that are not public
+  websites (IP addresses, `localhost`, single-label names, `.local`,
+  `.internal`, `.lan`, `.corp`, `.home.arpa`, hosts with a port). They work
+  locally and can be exported by hand.
+- **Shown before sent.** The opt-in prompt and each filter's row show exactly
+  what leaves the device: "x.com · Promoted — nothing else".
+
+The domain in a report says that *somebody* uses that site. Sharing is still
+opt-in, asked when the first filter is saved.
+
+### A.3 Distribution
+
+- One static file, `pool.json`, plus a detached signature (ECDSA P-256 /
+  SHA-256; public key embedded in the extension). Fetched daily
+  (`chrome.alarms`) with a conditional GET.
+- The extension **downloads the whole pool, not per-site pieces**, so the server
+  never learns which sites a user visits. (Hash-prefix buckets if it outgrows a
+  few hundred KB.)
+- Reject on: bad signature, `generated` older than the cached copy (rollback),
+  size over the cap, schema errors (drop the entry, keep the rest).
+- Filter data is configuration, not code, so this is within Manifest V3's
+  remote-code rule. Store listing must disclose the opt-in reporting.
+
+```jsonc
+{ "v": 1, "generated": "2026-12-01T00:00:00Z",
+  "automatic": true,                    // false = kill switch (§B.11)
+  "vocabulary": [ "Sponsored", "…" ],   // additions to the shipped list (§B.9)
+  "filters": [ { "id": "…", "site": "x.com", "label": "Promoted", "edge": "top",
+                 "reach": 130, "scope": "item", "sizes": [13],
+                 "state": "pool",       // trial | pool | disputed
+                 "approved": false } ], // true = a maintainer looked at it
+  "removed": [ "…" ] }                  // stale or withdrawn: delete locally
+```
+
+### A.4 Server (small, last milestone)
+
+A serverless function with a key-value or SQL store is enough:
+`POST /v1/keep`, `POST /v1/wrong`, `POST /v1/health`, and an hourly job that
+applies §A.1 and writes the signed `pool.json` to static hosting. Request
+logging off. What it may know about the sender is set by §A.5.
+
+### A.5 Who sees what
+
+A report without identifiers still arrives from a network address. Three
+levels, each a superset of the one before. The report format of §A.2 is the
+same in all of them, so moving up a level changes the transport, not the
+extension's data.
+
+**Level 1: anonymous by policy (P2).** One server. It keeps no request logs.
+To count distinct networks it stores, per filter and day, a set of
+`HMAC(day key, address prefix)` (/24 for IPv4, /48 for IPv6). The day key is
+random and deleted after 24 h, so the sets cannot be reversed or joined across
+days. Users have to trust the operator to run this code.
+
+**Level 2: anonymous by construction (P3).** Three roles, none of which sees
+both who and what:
+
+| role | sees | never sees |
+|---|---|---|
+| **issuer** | network address, an install id used only here | any filter or site |
+| **relay**, run by someone else | network address, fixed-size ciphertext | what a report says |
+| **collector** | the report and its token | network address, install id |
+
+- Tokens are Privacy Pass tokens of the publicly verifiable kind (blind RSA,
+  RFC 9474 / RFC 9578). The issuer signs a token it cannot see; the collector
+  checks the signature and that the token was not spent before. Issuing and
+  spending cannot be linked, even if issuer and collector compare notes.
+- The relay is Oblivious HTTP (RFC 9458): the report is encrypted to the
+  collector's key and posted through the relay.
+- "Run by someone else" is the point. One operator running relay and collector
+  is separation by wiring, not by trust; say so in the privacy text if that is
+  how it ships.
+
+**Level 3: unreadable below the threshold (P4, optional).** Threshold
+encryption in the style of STAR (Brave's telemetry): a report is encrypted so
+that the collector can read it only once *k* different clients have sent the
+same filter. This is the pre-pool in cryptographic form: a filter only one
+person uses stays unreadable to the server as well. It needs one more small
+service (site + label is guessable, so the key must come from a rate-limited
+oblivious function, not from a plain hash). Build it only if the audience asks.
+
+### A.6 Counting votes without knowing the voters
+
+Without something that vouches for identities, one actor can always pose as
+many (Douceur, "The Sybil Attack", 2002). With no accounts this cannot be
+prevented, only priced. The price is set at the issuer, the one place that sees
+something scarce: network addresses and elapsed time.
+
+- **Age.** An install registers with the issuer and gets nothing for 7 days.
+- **Budget.** Per install and week: 3 vote tokens (`keep`, `wrong`) and 20
+  health tokens. Different signing keys per kind, so the collector can tell
+  them apart without learning anything else.
+- **Network cap.** Per address prefix and week, at most ten installs' worth.
+- **Epochs.** Signing keys rotate weekly and a token reveals only its week.
+  Promotion needs votes from at least 2 weeks.
+- **Thresholds are counted in tokens.** One install may spend all 3 vote tokens
+  on the same filter, and the numbers in §A.1 are to be tuned with that in
+  mind. (Tying a token to one filter without showing the filter to the issuer
+  needs zero-knowledge proofs; not worth it here.)
+
+In P2 the same roles are played by cruder means: the day-keyed prefix sets of
+§A.5 and "on ≥ 2 different days".
+
+What this buys: forging a promotion stops being one script on one machine and
+becomes aged installs spread over many networks for weeks. It does not become
+impossible. §B is about what happens when someone does it anyway.
+
+### A.7 Milestones, if this is ever built
+
+**P1 — Pool, read side, no server.**
+`src/pool.js`: fetch, verify, cache, merge with local state, trial tagging.
+`pool.json` lives in the repository and is signed by a maintainer script.
+"Suggest to the community" opens a pre-filled issue instead of calling an API.
+*Done when:* tests cover bad signature, rollback, oversize, invalid entries and
+user-override-wins; a pool filter appears on a clean profile after sync.
+
+**P2 — Automatic consensus, anonymous by policy.**
+Opt-in prompt showing what is sent; `keep` / `wrong` / `health` reporting per
+§A.2 (no identifiers, one filter per request, random delay, offline queue); the
+server of §A.4 at level 1 of §A.5 with the promotion job; ad vocabulary gate,
+disputed state, kill switch; trial rollout fraction. At first every promotion
+also waits for a maintainer's click: with few users that is the real defence,
+and it costs minutes a week.
+*Done when:* an end-to-end test with simulated installs walks a filter from
+mine to pool, to disputed and to stale; a test shows a non-vocabulary label
+stops at the review queue; a test shows 100 reports from one prefix count as
+one network.
+
+**P3 — Anonymous by construction.**
+Issuer with blind tokens (§A.6), Oblivious HTTP relay, collector that accepts
+only reports carrying an unspent token. Check current library support before
+choosing (a Privacy Pass / blind RSA implementation that runs in a service
+worker; an OHTTP client) and whether a relay operator is available to a small
+project.
+*Done when:* the collector's stored data and logs contain no address and no
+install id; a spent token is refused; an install younger than 7 days gets none.
+
+**P4 — Threshold encryption (optional).** §A.5 level 3.
+
+## Appendix B. Abuse of a voting pool
+
+There are no accounts, so identities are cheap and votes can be forged. The
+design does not try to make forgery impossible; it limits what a forged filter
+can do and how long it lasts.
+
+1. **Tiny grammar** (§1): no code, no selectors, no URLs.
+2. **Hit-rate cap**: a filter that hides most of a page is refused at creation
+   and at promotion. Real ads are a minority of a feed.
+3. **Stoplist**: common interface words ("Like", "Reply", "Share", "Home",
+   "Follow", "Comments", their translations) can never be labels.
+4. **Trial before pool**: a filter is tried by few users, in collapsed mode
+   where mistakes are visible and one click reports them.
+5. **Fast demotion** on complaints, and every hidden block names the filter
+   that hid it. A user's own switch overrides the pool permanently.
+6. **Vote hygiene**: age, budgets, network caps, epochs (§A.6).
+7. **Human gate for big sites**: filters for the most-visited domains wait for a
+   maintainer's approval before leaving trial. Automatic for the long tail,
+   reviewed where a mistake reaches many people.
+8. **Signed pool** with rollback protection. The signing key stays offline or
+   in the build secret store, never on the collector.
+9. **Ad vocabulary gate.** The extension ships a list of advertising words in
+   many languages ("Sponsored", "Promoted", "Ad", "Anzeige", "Publicité",
+   "Χορηγούμενη", …), kept by maintainers and updated through the signed pool
+   file. Only labels on that list can be promoted automatically. Any other
+   label works locally and can be shared by hand, but enters the pool only
+   after a maintainer has looked at it. Without this, a label can be a
+   person's or a publication's name, and the pool becomes a way to hide them
+   from everyone; the hit-rate cap does not catch that.
+10. **Complaints demote, they never delete** (§A.1 disputed). Forged complaints
+    can at most turn hidden ads into thin bars. Built-in and maintainer-pinned
+    filters ignore votes altogether.
+11. **Kill switch.** The signed file can carry `"automatic": false`; clients
+    then use only maintainer-approved entries until it is lifted.
+12. **Public history.** `pool.json` lives in a public repository; every
+    promotion and demotion is a commit anyone can read and a maintainer can
+    revert.
+
+What each kind of attacker gets:
+
+| wants | does | result |
+|---|---|---|
+| hide a person or a topic for everyone | forges `keep` votes for a label that is a name | not an ad word, so it waits for a maintainer (9) |
+| make ads come back | forges `wrong` votes on good filters | ads become thin bars for a week (10); pinned filters unaffected |
+| annoy users | pushes filters that hide a lot | hit-rate cap, stoplist, trial (2–4) |
+| learn who visits a site | runs or breaks into the server | nothing to find at level 2 (§A.5) |
+| ship a pool of their own | breaks into the hosting | signature and rollback checks fail (8) |
+
+Useful by-product: `health` reports show when a pool filter stops matching
+everywhere at once (the site changed its label), and the reader/eye
+disagreement counter shows when a site starts hiding its label from the DOM.
+Both are early warnings for maintainers.
