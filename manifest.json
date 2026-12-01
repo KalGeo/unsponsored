@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unsponsored",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Hides sponsored posts your ad blocker misses, on Facebook and other sites. Works beside your regular ad blocker.",
   "homepage_url": "https://github.com/KalGeo/unsponsored",
   "icons": {
@@ -27,7 +27,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "unsponsored@kalgeo",
-      "strict_min_version": "128.0",
+      "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
           "none"

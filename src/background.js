@@ -193,9 +193,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   switch (msg.type) {
     case 'look': return answer(handleLook(msg, sender).catch((e) => ({ error: String(e) })), { error: 'look failed' });
     case 'filters': return answer(filtersFor(msg.host, msg.langs), { filters: [], vocab: [] });
-    case 'found': found(msg); return;
-    case 'evidence': evidence(msg); return;
-    case 'wrong': wrong(msg.id); return;
+    // Nothing is remembered from a private window: what a site showed there leaves no trace.
+    case 'found': if (!sender.tab?.incognito) found(msg); return;
+    case 'evidence': if (!sender.tab?.incognito) evidence(msg); return;
+    case 'wrong': if (!sender.tab?.incognito) wrong(msg.id); return;
     case 'forget-found': return answer(forget(msg.site, ['found']).then(() => true), false);   // from the popup
     case 'env': return answer(isDev().then((dev) => ({ dev })), { dev: false });
     case 'reload': isDev().then((dev) => { if (dev) chrome.runtime.reload(); }); return;

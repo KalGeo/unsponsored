@@ -427,8 +427,15 @@ against the stores' pages; the code is public at
 https://github.com/KalGeo/unsponsored; three screenshots and the tile, taken
 by `store/shots.mjs` from a made-up feed with the extension running on it.
 Both packages pass the test pages when loaded as built (`npm run chrome` and
-`npm run firefox` with `--addon`). Not done: the contact address, the
-submissions themselves.
+`npm run firefox` with `--addon`). Chrome Web Store: submitted for review on
+2026-12-01 (status in `store/listing.md`). Not done: the Firefox Add-ons
+submission.
+*If Chrome refuses the request for all sites:* install with Facebook,
+Instagram and LinkedIn only, reader only, and put the eye and other sites
+behind an optional all-sites permission asked for in the popup. The browsers
+let an extension screenshot a tab only with access to all sites (or after a
+click on its button), so naming three sites in the manifest would switch the
+eye off; that is why this is the fallback and not the first choice.
 
 **M5 — Facebook in depth.**
 Whatever Facebook labels as paid outside the feed (Marketplace, video,
@@ -446,7 +453,7 @@ sites with nothing for the user to do.
 
 ## 7. Open decisions
 
-- The licence, and the contact address shown in the stores (M4).
+- Nothing open at the moment.
 
 Decided (owner, 2026-12-01):
 

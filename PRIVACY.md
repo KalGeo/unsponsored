@@ -16,6 +16,7 @@ own.
   for, any extra label words you typed, and, for each site, which label it
   found there and how often it was seen. This is kept in the browser's own
   extension storage on your computer. Removing the extension removes it.
+  Nothing is remembered from a private window.
 
 ## Why it asks for access to all sites
 

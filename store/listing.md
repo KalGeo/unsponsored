@@ -93,8 +93,16 @@ purposes, or used for credit).
 - Source code: not needed separately; nothing is minified or bundled.
 - Licence: GPL-3.0.
 
-## Still to settle
+## Status
 
-- The contact address shown in the stores.
-- Chrome's registration fee and what it shows publicly about the developer
-  were not stated on the pages read.
+- Chrome Web Store: submitted for review on 2026-12-01, to be published
+  automatically when it passes. Item id `mcmggmjifbapkpdobbcjbgdlkmdilhji`.
+  The dashboard warned that the request for all sites means an in-depth
+  review and a delay. Contact address: a forwarding alias, set in the
+  dashboard's settings.
+- Firefox Add-ons: version 1.0.1 uploaded and validated (no errors; one
+  warning, about Firefox for Android, which is not targeted); the listing form
+  is filled in. Minimum Firefox 140, the first version that knows the
+  data-collection declaration.
+- Chrome has 1.0.0. 1.0.1 only adds that nothing is remembered from a private
+  window; it goes to Chrome as an update.
