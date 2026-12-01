@@ -177,8 +177,8 @@ To check the eye against a saved 1:1 screenshot instead:
   at yet stays visible. Other sites are untried.
 - On Wolt (2026-12-01) the first version took a whole row of restaurant cards
   for the labelled thing, because it only knew lists that run down the page.
-  Cards side by side are now items too; this is checked on a test page, not
-  yet again on Wolt itself.
+  Cards side by side are now items too (checked on a test page, and on Wolt
+  again the same day: only the sponsored cards are marked).
 - Labels of more than one word ("Paid partnership") are accepted in filters but
   not detected yet.
 - Text inside shadow DOM (some sites build their feed that way) is not read.

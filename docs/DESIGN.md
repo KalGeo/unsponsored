@@ -384,7 +384,8 @@ stacked in a column, so the item it found was the whole row, sponsored and
 unsponsored cards alike. It now also takes an element with same-width
 neighbours beside it as an item, and prefers that one when it lies inside the
 column item (harness: `?rows`, which fails on the old code). Facebook and
-Instagram behave as before. Not yet re-checked on Wolt.
+Instagram behave as before. Re-checked on Wolt by the owner the same day:
+only the sponsored cards are marked.
 *Not verified:* any other real site. On Facebook and on a search results page
 with no labelled ads the extension correctly found nothing. *Known gaps:*
 text inside shadow DOM is not read; a comment or caption that consists of the
