@@ -377,6 +377,14 @@ blocker):* "Ad" found at the top edge (reach 43) with no help. The owner saw
 an ad while the filter was on probation with two of the three sightings it
 needs; the third confirmed it, and the next two ads in the feed were removed
 by the reader alone. This is the first confirmation on a real site.
+*Third real site, Wolt (2026-12-01, the owner's Firefox): a wrong block.* The
+label "Χορηγούμενο" sits at the bottom of a restaurant card, and the cards sit
+side by side in a row that scrolls sideways. `blocks.js` only knew items
+stacked in a column, so the item it found was the whole row, sponsored and
+unsponsored cards alike. It now also takes an element with same-width
+neighbours beside it as an item, and prefers that one when it lies inside the
+column item (harness: `?rows`, which fails on the old code). Facebook and
+Instagram behave as before. Not yet re-checked on Wolt.
 *Not verified:* any other real site. On Facebook and on a search results page
 with no labelled ads the extension correctly found nothing. *Known gaps:*
 text inside shadow DOM is not read; a comment or caption that consists of the
@@ -422,7 +430,7 @@ upload. The code goes public on GitHub (decided the same day).
 *Done when:* it installs from both stores.
 *So far (2026-12-01):* licence GPL-3.0; version 1.0.0; `tools/package.py`
 builds one package per store, each with the manifest keys its browser uses
-; `PRIVACY.md`; the forms' texts in `store/listing.md`, checked
+; `docs/PRIVACY.md`; the forms' texts in `store/listing.md`, checked
 against the stores' pages; the code is public at
 https://github.com/KalGeo/unsponsored; three screenshots and the tile, taken
 by `store/shots.mjs` from a made-up feed with the extension running on it.

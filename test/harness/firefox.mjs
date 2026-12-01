@@ -81,7 +81,7 @@ try {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
 
-  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/']]) {
+  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows']]) {
     await wd('POST', `${S}/url`, { url });
     let text = '';
     for (let i = 0; i < 60; i++) {

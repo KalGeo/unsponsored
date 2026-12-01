@@ -96,7 +96,7 @@ try {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
 
-  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/']]) {
+  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows']]) {
     await go(url);
     const [, text] = await until((t) => /extension (OK|FAIL|: not here)/.test(t));
     await shot(`${name}.png`);

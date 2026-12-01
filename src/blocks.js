@@ -30,12 +30,17 @@
     return out;
   }
 
-  // A list item is an element repeated in a long list: it has siblings of the same
-  // width and left edge, and the list is much taller than the item. That covers a
-  // single column and each column of a grid. Several ancestors can qualify (rows
-  // inside a post do too), so take the one in the tallest list.
+  // A list item is an element repeated in a list: it has siblings of the same width,
+  // either below one another (same left edge, the list much taller than the item: a
+  // feed, each column of a grid) or side by side (same top edge, the list much wider
+  // than the item: a row of cards that scrolls sideways).
+  // Several ancestors can qualify. Among those stacked in a column, rows inside a post
+  // qualify too, so the one in the tallest list is the post. But a row of cards is
+  // itself an item of the page's column of rows (seen on Wolt, 2026-12-01): there the
+  // label belongs to the card, so a side-by-side item inside the column item wins.
+  const ROW_SCAN = 60;      // siblings looked at for a side-by-side match
   function listItem(el) {
-    let best = null, bestH = 0;
+    let best = null, bestH = 0, card = null;
     for (let a = el; a && a.parentElement && a !== document.body; a = a.parentElement) {
       const r = a.getBoundingClientRect();
       if (r.width < 160 || r.height < 60) continue;        // too small, or a wrapper with no box
@@ -44,18 +49,22 @@
       const kids = layoutChildren(p);
       if (kids.length < 3) continue;
       const tol = Math.max(4, r.width * 0.03);
-      let sibs = 0;
+      let below = 0, beside = 0, looked = 0;
       for (const c of kids) {
         if (c === a) continue;
         const cr = c.getBoundingClientRect();
-        if (cr.height > 20 && Math.abs(cr.width - r.width) <= tol && Math.abs(cr.left - r.left) <= 4 && ++sibs >= 2) break;
+        if (cr.height > 20 && Math.abs(cr.width - r.width) <= tol) {
+          if (Math.abs(cr.left - r.left) <= 4) below++;
+          else if (Math.abs(cr.top - r.top) <= 4) beside++;
+        }
+        if (below >= 2 && (card || beside >= 2 || ++looked >= ROW_SCAN)) break;
       }
-      if (sibs < 2) continue;
-      const ph = p.getBoundingClientRect().height;
-      if (r.height > ph * 0.7) continue;
-      if (ph > bestH) { bestH = ph; best = a; }
+      const pr = p.getBoundingClientRect();
+      if (!card && beside >= 2 && r.width <= Math.max(pr.width, p.scrollWidth) * 0.7) card = a;
+      if (below < 2 || r.height > pr.height * 0.7) continue;
+      if (pr.height > bestH) { bestH = pr.height; best = a; }
     }
-    return best;
+    return card && (!best || (best !== card && best.contains(card))) ? card : best;
   }
 
   // Is the label within `reach` of the block's `edge`? Rects are { top, bottom } in

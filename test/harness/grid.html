@@ -18,6 +18,9 @@
     ?caps       the label is painted in capitals, spaced, in another font
     ?wrapped    every card sits alone inside two wrappers that have no box of their
                 own (display: contents), the way LinkedIn builds its feed
+    ?rows       the cards sit side by side in rows that scroll sideways, the rows
+                stacked down the page (the way Wolt lists restaurants): the label
+                belongs to its card, not to the whole row
 -->
 <style>
   html { background: #fafaf7; }
@@ -33,6 +36,11 @@
   .card p { margin: 6px 14px 0; font-size: 13px; line-height: 18px; color: #444; flex: 1; }
   .meta { margin: 10px 14px 12px; font-size: 12px; line-height: 16px; color: #767676; }
   .caps .meta .lab { font: bold 11px/16px Georgia, "DejaVu Serif", serif; text-transform: uppercase; letter-spacing: 1.5px; }
+  .rows main { display: block; }
+  .rows .row { margin-bottom: 24px; }
+  .rows .row h3 { margin: 0 0 10px; font-size: 17px; }
+  .rows .strip { display: flex; gap: 20px; overflow-x: auto; }
+  .rows .strip .card { flex: none; width: 300px; }
   #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 300px; }
 </style>
 
@@ -50,6 +58,7 @@
   const q = new URLSearchParams(location.search);
   const WORD = q.has('none') ? 'Featured' : 'Promoted';   // "Featured" is not in the ad vocabulary
   if (q.has('caps')) document.documentElement.classList.add('caps');
+  if (q.has('rows')) document.documentElement.classList.add('rows');
   const truth = [];
 
   // meta: the footer line. `ad` cards carry the label there, alone.
@@ -96,7 +105,17 @@
     } else {
       meta.textContent = c.meta;
     }
-    if (q.has('wrapped')) {
+    if (q.has('rows')) {
+      // Five cards to a row, so each row is wider than the window and scrolls.
+      if (idx % 5 === 0) {
+        const row = document.createElement('section');
+        row.className = 'row';
+        row.innerHTML = '<h3></h3><div class="strip"></div>';
+        row.querySelector('h3').textContent = ['Near you', 'Order again', 'New this week'][idx / 5];
+        grid.append(row);
+      }
+      grid.lastElementChild.querySelector('.strip').append(el);
+    } else if (q.has('wrapped')) {
       const outer = document.createElement('div'), inner = document.createElement('div');
       outer.style.display = inner.style.display = 'contents';
       inner.append(el);

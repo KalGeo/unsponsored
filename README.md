@@ -141,7 +141,8 @@ twice to see bars, then removal), `?all` (the word on every card: rejected),
 `?none` (the word nowhere: nothing happens), `?caps` (the label in capitals,
 spaced, in another font), `?wrapped` (every card alone inside wrappers that
 have no box, the way LinkedIn builds its feed; works with and without
-`&discover`). The box then shows the filter's state and what
+`&discover`), `?rows` (cards side by side in rows that scroll sideways, the
+way Wolt lists restaurants: the label belongs to its card, not to the row). The box then shows the filter's state and what
 happened to the ads.
 
 `npm run firefox` needs geckodriver (it ships with Firefox's snap). It starts a
@@ -174,6 +175,10 @@ To check the eye against a saved 1:1 screenshot instead:
   after three sightings by the eye on two visits, and the next ads removed by
   the reader. Until a site's filter is confirmed, an ad the eye has not looked
   at yet stays visible. Other sites are untried.
+- On Wolt (2026-12-01) the first version took a whole row of restaurant cards
+  for the labelled thing, because it only knew lists that run down the page.
+  Cards side by side are now items too; this is checked on a test page, not
+  yet again on Wolt itself.
 - Labels of more than one word ("Paid partnership") are accepted in filters but
   not detected yet.
 - Text inside shadow DOM (some sites build their feed that way) is not read.
@@ -219,6 +224,10 @@ unpacked install and can be switched off in the popup.
 
 Both packages hold the same code; each gets the manifest keys its browser
 uses. What goes into the stores' forms is in `store/listing.md`, the privacy
-text in `PRIVACY.md`.
+text in `docs/PRIVACY.md`.
 
 Licence: GPL-3.0 (`LICENSE`).
+
+The `docs/` folder is also the project's small website (GitHub Pages). Nothing
+in the top folder may have a name starting with `_`: Chrome refuses to load
+such a folder as an extension, which is why the site does not live there.

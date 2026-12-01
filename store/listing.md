@@ -35,7 +35,7 @@ primary category field; whether it is required is not stated there).
 
 **Privacy policy:** https://kalgeo.github.io/unsponsored/PRIVACY.html (the
 project's GitHub Pages site; the plain file is at
-https://raw.githubusercontent.com/KalGeo/unsponsored/main/PRIVACY.md)
+https://raw.githubusercontent.com/KalGeo/unsponsored/main/docs/PRIVACY.md)
 
 **Homepage / support:** https://github.com/KalGeo/unsponsored
 
@@ -112,5 +112,7 @@ purposes, or used for credit).
   reviewers give the build steps; rebuilding from that archive gives the same
   files as the submitted package. Icon and the three screenshots are on the
   listing.
+- 1.0.2 (not submitted anywhere yet) fixes a wrong block on sites that lay
+  cards out in rows; both stores are reviewing a version without that fix.
 - Chrome has 1.0.0. 1.0.1 only adds that nothing is remembered from a private
   window; it goes to Chrome as an update.
