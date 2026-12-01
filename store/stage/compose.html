@@ -5,7 +5,7 @@
 <!--
   Lays out the store images from the raw screenshots store/shots.mjs took of the
   staged feed and of the popup:  ?shot=1  before and after,  ?shot=3  the popup over
-  the feed,  ?shot=tile  the 440x280 tile. The script screenshots #out.
+  the feed,  ?shot=tile  the 440x280 tile,  ?shot=marquee  the 1400x560 one. The script screenshots #out.
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
 <style>
@@ -26,6 +26,13 @@
   .three { width: 1280px; height: 800px; }
   .three .bg { display: block; width: 1280px; height: 800px; }
   .three .popup { position: absolute; top: 14px; right: 24px; border-radius: 12px; box-shadow: 0 18px 48px rgba(22, 24, 29, 0.35), 0 0 0 1px rgba(22, 24, 29, 0.12); }
+
+  .marquee { width: 1400px; height: 560px; box-sizing: border-box; padding: 72px 0 0 88px; display: flex; gap: 72px; }
+  .marquee .words { width: 600px; flex: none; }
+  .marquee .mark div { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 48px; letter-spacing: -0.02em; }
+  .marquee h1 { margin-top: 56px; font-size: 60px; line-height: 68px; }
+  .marquee p { margin: 24px 0 0; font-size: 20px; line-height: 30px; color: #c9cdd6; }
+  .marquee img.feed { display: block; width: 640px; height: 488px; object-fit: cover; object-position: top center; border-radius: 16px 16px 0 0; }
 
   .tile { width: 440px; height: 280px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; }
   .tile .mark div { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 40px; letter-spacing: -0.02em; }
@@ -49,6 +56,15 @@
   } else if (shot === '3') {
     out.className = 'three';
     out.innerHTML = `<img class="bg" src="../raw/after-full.png" alt=""><img class="popup" src="../raw/popup.png" alt="">`;
+  } else if (shot === 'marquee') {
+    out.className = 'marquee';
+    out.innerHTML = `
+      <div class="words">
+        <div class="mark"><img src="../../icons/icon.svg" width="64" height="64" alt=""><div>Unsponsored</div></div>
+        <h1>Hides sponsored posts your ad blocker <em>misses.</em></h1>
+        <p>For Facebook and other feeds. Nothing leaves your browser.</p>
+      </div>
+      <img class="feed" src="../raw/bars.png" alt="">`;
   } else {
     out.className = 'tile';
     out.innerHTML = `

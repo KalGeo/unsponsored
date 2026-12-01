@@ -33,7 +33,9 @@ it says so.
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
 
-**Privacy policy:** https://github.com/KalGeo/unsponsored/blob/main/PRIVACY.md
+**Privacy policy:** https://kalgeo.github.io/unsponsored/PRIVACY.html (the
+project's GitHub Pages site; the plain file is at
+https://raw.githubusercontent.com/KalGeo/unsponsored/main/PRIVACY.md)
 
 **Homepage / support:** https://github.com/KalGeo/unsponsored
 
@@ -46,6 +48,10 @@ made-up feed, `store/stage/feed.html`, in a Firefox of its own):
   *Not an ad*. 1280×800.
 - `store/screenshot-3.png`: the popup over the feed. 1280×800.
 - `store/tile-440x280.png`: the small promo tile (optional on Chrome).
+- `store/marquee-1400x560.png`: the marquee tile (optional on Chrome; only
+  used if the store features the extension).
+
+All are 24-bit PNG with no alpha channel, which Chrome's form asks for.
 
 Chrome takes between 1 and 5 screenshots at 1280×800 or 640×400; Firefox
 recommends 1280×800.
@@ -70,8 +76,13 @@ recommends 1280×800.
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** no data type is collected. All three limited-use certifications
-apply (nothing is sold, used for unrelated purposes, or used for credit).
+**Data usage:** tick **Website content** (the extension reads the page's text
+and takes screenshots of it) and **Web history** (it remembers, per site, the
+label it found there). Both stay on the user's computer, but Chrome's user
+data FAQ says handling must be disclosed "even when data is processed or
+stored locally on a user's device and is not transmitted". All three
+limited-use certifications apply (nothing is sold, used for unrelated
+purposes, or used for credit).
 
 ## Firefox Add-ons
 

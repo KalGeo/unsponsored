@@ -4,9 +4,10 @@
 //
 //   node store/shots.mjs
 //
-// Writes store/screenshot-1.png … -3.png (1280x800) and store/tile-440x280.png.
+// Writes store/screenshot-1.png … -3.png (1280x800), store/tile-440x280.png and
+// store/marquee-1400x560.png, as 24-bit PNG (needs Pillow for that last step).
 // The raw captures they are made from land in store/raw/.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +63,7 @@ try {
   await mode('highlight', 5000);                    // long enough for the eye to see the labels
   await mode('collapse');
   await shot('#stage', join(here, 'screenshot-2.png'));
+  await shot('#col', join(raw, 'bars.png'));
   await mode('hide');
   await shot('#col', join(raw, 'after.png'));
   await shot('#stage', join(raw, 'after-full.png'));
@@ -77,13 +79,20 @@ try {
   await sleep(2000);
   await shot('body', join(raw, 'popup.png'));
 
-  for (const [name, file] of [['1', 'screenshot-1.png'], ['3', 'screenshot-3.png'], ['tile', 'tile-440x280.png']]) {
+  for (const [name, file] of [['1', 'screenshot-1.png'], ['3', 'screenshot-3.png'], ['tile', 'tile-440x280.png'], ['marquee', 'marquee-1400x560.png']]) {
     await go(`${SITE}/store/stage/compose.html?shot=${name}`);
     await run(`return document.fonts.ready.then(() => 1)`).catch(() => {});
     await sleep(1500);
     await shot('#out', join(here, file));
   }
-  console.log(`wrote store/screenshot-1.png, -2.png, -3.png and store/tile-440x280.png (the feed's tab: ${JSON.stringify(stats)})`);
+  // The stores want 24-bit PNG, no alpha; a browser's screenshot has an alpha channel.
+  execFileSync('python3', ['-c', `
+import sys
+from PIL import Image
+for f in sys.argv[1:]:
+    Image.open(f).convert('RGB').save(f)
+`, ...['screenshot-1.png', 'screenshot-2.png', 'screenshot-3.png', 'tile-440x280.png', 'marquee-1400x560.png'].map((f) => join(here, f))]);
+  console.log(`wrote store/screenshot-1.png, -2.png, -3.png, tile-440x280.png and marquee-1400x560.png (the feed's tab: ${JSON.stringify(stats)})`);
 } finally {
   await wd('DELETE', S).catch(() => {});
   stop();
