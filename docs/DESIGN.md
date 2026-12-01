@@ -428,8 +428,9 @@ https://github.com/KalGeo/unsponsored; three screenshots and the tile, taken
 by `store/shots.mjs` from a made-up feed with the extension running on it.
 Both packages pass the test pages when loaded as built (`npm run chrome` and
 `npm run firefox` with `--addon`). Chrome Web Store: submitted for review on
-2026-12-01 (status in `store/listing.md`). Not done: the Firefox Add-ons
-submission.
+2026-12-01; Firefox Add-ons: 1.0.1 submitted the same day (status of both in
+`store/listing.md`). Both await review, so the milestone's condition is not
+met yet.
 *If Chrome refuses the request for all sites:* install with Facebook,
 Instagram and LinkedIn only, reader only, and put the eye and other sites
 behind an optional all-sites permission asked for in the popup. The browsers

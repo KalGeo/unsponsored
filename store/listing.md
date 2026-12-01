@@ -86,11 +86,13 @@ purposes, or used for credit).
 
 ## Firefox Add-ons
 
-- Package: `dist/unsponsored-firefox-<version>.zip`.
+- Package: `dist/unsponsored-firefox-<version>.zip`, and the source archive:
+  `git archive --format=zip --prefix=unsponsored-<version>/ -o dist/unsponsored-source-<version>.zip HEAD`.
 - Add-on id: `unsponsored@kalgeo` (in the manifest; cannot change later).
 - Data collection: the manifest declares `"required": ["none"]`, which new
   extensions must do since 3 November 2025.
-- Source code: not needed separately; nothing is minified or bundled.
+- Source code: asked for, because the package's manifest is written by a
+  script. Nothing is minified or bundled.
 - Licence: GPL-3.0.
 
 ## Status
@@ -100,9 +102,15 @@ purposes, or used for credit).
   The dashboard warned that the request for all sites means an in-depth
   review and a delay. Contact address: a forwarding alias, set in the
   dashboard's settings.
-- Firefox Add-ons: version 1.0.1 uploaded and validated (no errors; one
-  warning, about Firefox for Android, which is not targeted); the listing form
-  is filled in. Minimum Firefox 140, the first version that knows the
-  data-collection declaration.
+- Firefox Add-ons: version 1.0.1 submitted on 2026-12-01, awaiting review.
+  Address: https://addons.mozilla.org/firefox/addon/unsponsored-posts/ (the
+  plain `unsponsored` was taken). Validated with no errors and one warning,
+  about Firefox for Android, which is not targeted. Minimum Firefox 140, the
+  first version that knows the data-collection declaration. Because
+  `tools/package.py` rewrites the manifest, the source archive
+  (`git archive` of this version) was uploaded with it, and the notes to
+  reviewers give the build steps; rebuilding from that archive gives the same
+  files as the submitted package. Icon and the three screenshots are on the
+  listing.
 - Chrome has 1.0.0. 1.0.1 only adds that nothing is remembered from a private
   window; it goes to Chrome as an update.

@@ -2,3 +2,4 @@ node_modules/
 test/harness/out/
 dist/
 store/raw/
+__pycache__/
