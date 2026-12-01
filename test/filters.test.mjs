@@ -175,3 +175,13 @@ test('who vouches for a filter decides how it starts, and who outranks whom', as
   await syncBuiltin(store, [{ ...base, label: 'Advertisement' }]);
   assert.deepEqual(Object.values(store).filter((e) => e.filter.label === 'Advertisement').map((e) => [e.source, e.state]), [['builtin', 'confirmed']]);
 });
+
+test('removal is for the checked sites and the ones the user adds', async () => {
+  const { removesOn, CHECKED_SITES } = await import('../src/filters.js');
+  assert.ok(CHECKED_SITES.includes('facebook.com'));
+  assert.equal(removesOn('www.facebook.com'), true);
+  assert.equal(removesOn('x.com'), true);
+  assert.equal(removesOn('notfacebook.com'), false);
+  assert.equal(removesOn('www.example.org'), false);
+  assert.equal(removesOn('www.example.org', ['example.org']), true);
+});

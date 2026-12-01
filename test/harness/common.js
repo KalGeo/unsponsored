@@ -69,7 +69,9 @@ window.Harness = (() => {
 
   // Hands this page's filters to the extension through its development hook, waits,
   // and reports what the extension marked. With no extension, `present` stays false.
-  async function extensionCheck(truth, filters, ambiguous = [], wait = 9000) {
+  // removed: what a removed block must be in "hide" mode. "placed": a box one pixel high
+  // where the block was (a column). "gone": no box at all (beside other cards).
+  async function extensionCheck(truth, filters, ambiguous = [], removed = 'placed', wait = 9000) {
     const root = document.documentElement;
     const expected = truth.filter((t) => nearView(rectOf(t.el))).map((t) => t.block);
     const visible = truth.filter((t) => inView(rectOf(t.el), 60)).map((t) => t.block);   // where they are before anything moves
@@ -93,9 +95,16 @@ window.Harness = (() => {
         wrong: marked.filter((b) => !expected.includes(b) && !ambiguous.includes(b)).map((b) => b.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)),
         noFilterId: marked.filter((b) => !b.getAttribute(`${A}-filter`)).length,
       };
-      // In "hide" mode a marked block is gone before the eye can look, so only the reader is expected.
-      const eyeDone = mode === 'hide' || report.eye === report.inView;
-      report.ok = report.present && report.marked === report.expected && eyeDone && !report.wrong.length && !report.noFilterId;
+      // Removed or folded to a bar, a marked block's label is out of sight before the eye
+      // can look, so only the reader is expected.
+      const eyeDone = mode === 'hide' || mode === 'collapse' || report.eye === report.inView;
+      if (mode === 'hide') {
+        const mine = expected.filter((b) => marked.includes(b));
+        report.room = mine.filter((b) => b.getBoundingClientRect().height > 1).length;
+        report.placed = mine.filter((b) => b.getClientRects().length > 0).length;
+        report.removed = !report.room && report.placed === (removed === 'placed' ? mine.length : 0);
+      }
+      report.ok = report.present && report.marked === report.expected && eyeDone && !report.wrong.length && !report.noFilterId && report.removed !== false;
       if (report.ok || performance.now() - t0 > wait) break;
     }
     try { report.stats = JSON.parse(root.dataset.unsponsoredStats || 'null'); } catch { report.stats = null; }
@@ -136,7 +145,8 @@ window.Harness = (() => {
   function show(reader, ext, extra = '') {
     const r = `reader ${reader.ok ? 'OK' : 'FAIL'} · found ${reader.found} · missed ${reader.missed.length} · wrong block ${reader.wrongBlock.length} · extra ${reader.extra.length}`;
     const e = !ext ? 'extension …' : !ext.present ? 'extension: not here'
-      : `extension ${ext.ok ? 'OK' : 'FAIL'} (${ext.mode}) · marked ${ext.marked}/${ext.expected} · eye ${ext.eye}/${ext.inView} · wrong ${ext.wrong.length}`;
+      : `extension ${ext.ok ? 'OK' : 'FAIL'} (${ext.mode}) · marked ${ext.marked}/${ext.expected} · eye ${ext.eye}/${ext.inView} · wrong ${ext.wrong.length}`
+        + (ext.mode === 'hide' ? ` · removed ${ext.removed ? 'right' : `wrong (taking room ${ext.room}, still placed ${ext.placed})`}` : '');
     document.getElementById('result').textContent = [r, e, extra].filter(Boolean).join(' — ');
   }
 

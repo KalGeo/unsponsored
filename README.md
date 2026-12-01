@@ -150,7 +150,9 @@ Firefox of its own with a throwaway profile, loads the extension as a temporary
 add-on, and checks four things: the extension finds the grid's filter by
 itself, confirms it on the second visit, and passes the feed and the grid.
 `--mode=hide` runs it in remove mode (the default is outline, so the eye takes
-part), `--show` opens a window. `npm run chrome` does the same checks in a
+part) and also checks how a removed post is removed: in a column it must stay
+in its place as a box one pixel high, beside other cards it must have no box
+at all. `--mode=collapse` runs it with bars. `--show` opens a window. `npm run chrome` does the same checks in a
 Chrome of its own; both take `--addon=dist/….zip` to test a built package. Screenshots land in `test/harness/out/firefox`.
 
 To check the eye against a saved 1:1 screenshot instead:
@@ -175,6 +177,31 @@ To check the eye against a saved 1:1 screenshot instead:
   after three sightings by the eye on two visits, and the next ads removed by
   the reader. Until a site's filter is confirmed, an ad the eye has not looked
   at yet stays visible. Other sites are untried.
+- "Removed" only removes on the sites where that was checked by hand:
+  Facebook, Instagram, LinkedIn, X and BBC (`CHECKED_SITES` in
+  `src/filters.js`). On every other site it folds the post to a bar, which a
+  page survives and a person can open, until the user turns on "Remove here
+  too" for that site in the popup. Taking posts out of a page broke three of
+  the first five sites it was tried on (below), so a site joins the list only
+  after posts were really removed on it and the page went on working.
+- Removing a post by giving it no box at all (`display: none`) broke two
+  sites on 2026-12-01. On Instagram the feed stopped: nothing came after the
+  first removed post. On X the post went but a white gap of its size stayed.
+  Both draw only the posts near the screen and measure them. From 1.0.3 a
+  removed post in a column stays in place one pixel high, and so does each
+  thing directly inside it; beside other cards it still goes entirely.
+- Checked in Chrome on 2026-12-01 with that change, each site scrolled about
+  ten screens with the extension off and then on. Posts removed and the feed
+  still loading, no gaps: Facebook, Instagram, LinkedIn, X (Greek label),
+  BBC News (banner slots). Nothing found, page unchanged: YouTube (an account
+  with no ads), Google search (one "Sponsored results" heading over several
+  results is not a label on each), eBay, Wikipedia. Not caught: Amazon search
+  (the word is read in the page but the eye does not see it), MSN (its cards
+  are built in a way the reader cannot read into), Bing search and Etsy
+  search (the word sits inside a line of other text, so it is not taken for
+  a label). Wolt, not a checked site: the section headed "Χορηγούμενο" folded
+  to a bar. Not checked: Reddit, Pinterest, TikTok, Quora and the Guardian
+  (no session, or a consent wall), and every other site.
 - On Wolt (2026-12-01) the first version took a whole row of restaurant cards
   for the labelled thing, because it only knew lists that run down the page.
   Cards side by side are now items too (checked on a test page, and on Wolt

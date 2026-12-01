@@ -377,6 +377,37 @@ blocker):* "Ad" found at the top edge (reach 43) with no help. The owner saw
 an ad while the filter was on probation with two of the three sightings it
 needs; the third confirmed it, and the next two ads in the feed were removed
 by the reader alone. This is the first confirmation on a real site.
+*Instagram again (2026-12-01, the owner's Chrome): removal stopped the feed.*
+Once "Ad" was confirmed and posts were removed instead of folded, nothing came
+after the first removed post. Instagram draws only the posts near the screen
+and pads the list above and below; it measures the posts it has drawn to know
+where it is. A post with `display: none` has no box and no position, and the
+list stopped moving its window. Folded to a bar the same feed worked, and so
+did a post left in place as an empty box. X, checked next, wanted more: it
+places every post itself from the size of the post's inner box and ignores a
+size of nothing, so with that inner box gone a white gap the size of the ad
+stayed; at one pixel high X moved the next post up. So "removed" in a column
+now means: the block and each thing directly inside it stay, one pixel high
+and unseen, and nothing deeper is drawn (1.0.3). `display: none` is kept only
+for a card beside other cards, where a box left behind would be a hole in the
+row. The rule for which is
+which is geometry again: does the block have a neighbour to its left or right
+at the moment it is marked. Facebook, LinkedIn and BBC News, checked the same
+day, load and space their lists as before. The lesson for the order of work:
+a site is only known to work once posts have actually been removed on it, and
+on the first five sites where that happened three had a fault (Wolt,
+Instagram, X). The round of sites and what each showed is in the README's
+known limits.
+
+*Decision (owner, 2026-12-01): bars where removal has not been checked.* The
+default mode stays "Removed", but it removes only on the sites checked by hand
+(Facebook, Instagram, LinkedIn, X, BBC); on any other site the same mode folds
+the post to a bar. A mistake on a site nobody has looked at then shows as a
+bar with "Show" and "Not an ad", not as a broken page. The user can turn on
+removal for one more site in the popup ("Remove here too"). A site is added to
+the list after posts were really removed on it and its list still loaded and
+closed up.
+
 *Third real site, Wolt (2026-12-01, the owner's Firefox): a wrong block.* The
 label "Χορηγούμενο" sits at the bottom of a restaurant card, and the cards sit
 side by side in a row that scrolls sideways. `blocks.js` only knew items

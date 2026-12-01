@@ -1,7 +1,7 @@
-import { canonSite, applies } from './filters.js';
+import { canonSite, applies, CHECKED_SITES } from './filters.js';
 import { RULES } from './discovery.js';
 
-const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [] };
+const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [], removeSites: [] };
 const $ = (id) => document.getElementById(id);
 const STATS = ['ads', 'eye', 'reader', 'both', 'looks'];
 
@@ -14,10 +14,13 @@ async function load() {
   for (const id of ['eye', 'reader', 'devHooks', 'discover']) $(id).checked = s[id];
   $('extraWords').value = s.extraWords;
   $('siteOn').checked = !s.offSites.some((x) => applies(x, site));
+  // "Removed" only removes on the sites it was checked on; on any other the user can ask for it.
+  $('removeHere').checked = s.removeSites.some((x) => applies(x, site));
+  $('removeRow').hidden = !site || s.mode !== 'hide' || CHECKED_SITES.some((x) => applies(x, site));
 }
 
 for (const r of document.querySelectorAll('input[name="mode"]')) {
-  r.addEventListener('change', () => chrome.storage.local.set({ mode: r.value }));
+  r.addEventListener('change', async () => { await chrome.storage.local.set({ mode: r.value }); load(); });
 }
 for (const id of ['eye', 'reader', 'devHooks', 'discover']) {
   $(id).addEventListener('change', () => chrome.storage.local.set({ [id]: $(id).checked }));
@@ -29,6 +32,13 @@ $('siteOn').addEventListener('change', async () => {
   const { offSites } = await chrome.storage.local.get({ offSites: [] });
   const rest = offSites.filter((x) => x !== site);
   await chrome.storage.local.set({ offSites: $('siteOn').checked ? rest : [...rest, site] });
+});
+
+$('removeHere').addEventListener('change', async () => {
+  if (!site) return;
+  const { removeSites } = await chrome.storage.local.get({ removeSites: [] });
+  const rest = removeSites.filter((x) => x !== site);
+  await chrome.storage.local.set({ removeSites: $('removeHere').checked ? [...rest, site] : rest });
 });
 
 $('forget').addEventListener('click', async () => {

@@ -159,7 +159,7 @@
 
   Harness.show(readerReport, null);
   window.__harness = { scene, readerReport };
-  const extension = await Harness.extensionCheck(truth, FILTERS);
+  const extension = await Harness.extensionCheck(truth, FILTERS, [], 'gone');   // cards sit side by side
   window.__harness.extension = extension;
   Harness.show(readerReport, extension);
   await Harness.save('extension-grid.json', extension);

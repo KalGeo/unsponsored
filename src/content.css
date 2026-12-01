@@ -79,8 +79,34 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-stat
   background: rgba(127, 127, 127, 0.16) !important;
 }
 
-/* ---- remove: a confirmed filter's block is simply gone ---- */
+/* ---- remove: a confirmed filter's block takes no room ----
+   In a column the block stays where it is, one pixel high and unseen, and so does
+   each thing directly inside it; what is deeper is not drawn at all. Feeds that only
+   draw the posts near the screen keep measuring them, and each wants something else:
+   - Instagram measures the post's own box. With no box (display: none) it lost its
+     place and no post came after the first removed one (2026-12-01).
+   - X places every post itself, from the size of the post's inner box, and ignores
+     a size of nothing: with that box gone the post below never moved up and a white
+     gap the size of the ad stayed. One pixel is a size it accepts (2026-12-01).
+   Beside other cards (data-unsponsored-beside, set in content.js) a box left behind
+   would be a hole in the row, so there the block goes entirely and the cards close up. */
 
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) {
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]),
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * {
+  flex: none !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+}
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * {
+  display: block !important;
+}
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * > *,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-beside]:not([data-unsponsored-state="probation"]) {
   display: none !important;
 }

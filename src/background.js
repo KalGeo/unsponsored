@@ -2,14 +2,14 @@
 // screenshot and runs the eye on it.
 // Screenshots are processed in memory and discarded; nothing is stored or sent anywhere.
 import { rgbaToGray, look, decodeTemplates } from './matcher.js';
-import { syncBuiltin, addToStore, removeSite, filtersForHost, knownLabels, normLabel, canonSite, applies } from './filters.js';
+import { syncBuiltin, addToStore, removeSite, filtersForHost, knownLabels, normLabel, canonSite, applies, removesOn } from './filters.js';
 import { wordsFor, candidate, blank, observe, notAnAd } from './discovery.js';
 
 // ---- storage -------------------------------------------------------------------
 // filters:  the store of filters.js. Pages reconfigure when it changes.
 // evidence: what each filter has matched (discovery.js). Changes often; pages ignore it.
 
-const read = () => chrome.storage.local.get({ filters: {}, evidence: {}, discover: true, offSites: [] });
+const read = () => chrome.storage.local.get({ filters: {}, evidence: {}, discover: true, offSites: [], removeSites: [] });
 
 // Storage is the truth; changes go through one queue so two of them cannot interleave.
 // `change(filters, evidence)` edits what it is given and says which of the two it
@@ -52,11 +52,11 @@ chrome.runtime.onStartup.addListener(ready);
 
 async function filtersFor(host, langs) {
   await ready();
-  const { filters: store, discover, offSites } = await read();
+  const { filters: store, discover, offSites, removeSites } = await read();
   if (!canonSite(host) || offSites.some((s) => applies(s, host))) return { filters: [], vocab: [] };
   const known = knownLabels(store, host);
   const vocab = discover ? wordsFor(vocabulary, langs || []).filter((w) => !known.has(normLabel(w))) : [];
-  return { filters: filtersForHost(store, host), vocab };
+  return { filters: filtersForHost(store, host), vocab, removes: removesOn(host, removeSites) };
 }
 
 // A page saw a vocabulary word standing alone in a list item: put a filter on probation.

@@ -15,7 +15,7 @@
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [] };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [], removeSites: [] };
   const CAPTURE_GAP = 600;       // ms; the browser allows two captures a second
   const MUTATION_GAP = 2000;     // ms between looks triggered by page changes alone
   const SCROLL_SETTLE = 160;     // ms without scrolling before the eye looks
@@ -30,6 +30,7 @@
   let labels = [];               // the words to look for, as written
   let vocab = [];                // vocabulary words this site has no answer for yet
   let specs = [];                // what the eye should draw (templates.js)
+  let removes = false;           // may posts be taken out of this site, or only folded (filters.js, CHECKED_SITES)
   let active = false;
   let wired = false;
   let templates = null;
@@ -75,6 +76,8 @@
       markedList.add(block);
       stats.ads++;
       log('ad', via, detail, block);
+      // Measured now, while the block is still as the site drew it.
+      if (U.blocks.beside(block)) block.setAttribute(`${A}-beside`, '');
     }
     if (by.has(via)) return;
     by.add(via);
@@ -89,7 +92,7 @@
   }
 
   function unmark(block) {
-    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-open']) block.removeAttribute(A + name);
+    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-open', '-beside']) block.removeAttribute(A + name);
     marked.delete(block);
     markedList.delete(block);
   }
@@ -327,10 +330,15 @@
 
   // ---- wiring ------------------------------------------------------------
 
+  // What the chosen mode comes to on this site: "Removed" is a bar where removing has
+  // not been checked and the user has not asked for it.
+  const shownMode = () => (S.mode === 'hide' && !removes ? 'collapse' : S.mode);
+
   // Is this marked block shown as a bar right now? (Mirrors content.css.)
   function isBar(block) {
     if (block.hasAttribute(`${A}-open`)) return false;
-    return S.mode === 'collapse' || (S.mode === 'hide' && block.getAttribute(`${A}-state`) === 'probation');
+    const mode = shownMode();
+    return mode === 'collapse' || (mode === 'hide' && block.getAttribute(`${A}-state`) === 'probation');
   }
 
   // Listeners and the observer are installed the first time this site has a filter.
@@ -397,6 +405,7 @@
     if (list.length) list.push(...extraFilters(new Set(list.map((f) => f.key))));
 
     filters = list;
+    removes = !!(res && res.removes);
     vocab = (res && res.vocab) || [];
     byKey = new Map();
     for (const f of list) byKey.set(f.key, [...(byKey.get(f.key) || []), f]);
@@ -414,7 +423,7 @@
     const was = active;
     active = list.length > 0;
     if (active) {
-      root.setAttribute(`${A}-mode`, S.mode);
+      root.setAttribute(`${A}-mode`, shownMode());
       wire();
       scheduleRead();
       scheduleLook(300);
@@ -463,7 +472,7 @@
     else if (d.cmd === 'state') {
       // What the extension knows about this site, written where the page can read it.
       const known = await send({ type: 'dev-state', host: location.hostname }).catch(() => null);
-      root.dataset.unsponsoredDev = JSON.stringify({ ...known, page: { ...stats, active, wired, discoveryWired, vocab: vocab.length, labels, mode: S.mode } });
+      root.dataset.unsponsoredDev = JSON.stringify({ ...known, page: { ...stats, active, wired, discoveryWired, vocab: vocab.length, labels, mode: S.mode, shown: shownMode() } });
     }
   });
 

@@ -69,6 +69,25 @@
 
   // Is the label within `reach` of the block's `edge`? Rects are { top, bottom } in
   // the same coordinates. Pure, so it can be tested without a page.
+  // Whether a block has other entries of its list to its left or right. What
+  // "removed" can mean for it depends on that (content.css).
+  const NEAR = 6;           // entries looked at on either side
+  function beside(block) {
+    const p = layoutParent(block);
+    if (!p) return false;
+    const kids = layoutChildren(p);
+    const at = kids.indexOf(block);
+    if (at < 0) return false;
+    const r = block.getBoundingClientRect();
+    for (let i = Math.max(0, at - NEAR); i < Math.min(kids.length, at + NEAR + 1); i++) {
+      if (i === at) continue;
+      const c = kids[i].getBoundingClientRect();
+      if (c.width < 1 || c.height < 1) continue;
+      if (c.top < r.bottom - 4 && c.bottom > r.top + 4 && (c.left >= r.right - 4 || c.right <= r.left + 4)) return true;
+    }
+    return false;
+  }
+
   function within(label, block, edge, reach) {
     const off = edge === 'bottom' ? block.bottom - label.bottom : label.top - block.top;
     return off >= -SLACK && off <= reach;
@@ -90,6 +109,7 @@
   U.blocks = {
     within,
     // The elements laid out beside a list item, itself included.
+    beside,
     siblings(block) {
       const p = layoutParent(block);
       return p ? layoutChildren(p) : [block];

@@ -80,18 +80,23 @@ try {
   // Set the mode once, from any page the extension runs on.
   await go('http://grid.localhost:8377/?none');
   await sleep(1500);
-  await dev({ cmd: 'set', values: { mode } });
+  await dev({ cmd: 'set', values: { mode, removeSites: [] } });
   await sleep(500);
 
   // With nothing installed, the extension has to find the grid's filter by itself.
   const touched = (text) => /wrong 0/.test(text) && +(/untouched (\d+)/.exec(text) || [])[1];
-  for (const [name, state, done] of [
+  // The test site is not one of the checked sites, so in remove mode a confirmed filter
+  // still folds to bars, until the user asks for removal there (removeSites).
+  const hide = mode === 'hide';
+  for (const [name, state, done, before] of [
     ['finds a filter', 'probation', (t) => touched(t) < 4],
-    ['confirms it', 'confirmed', (t) => touched(t) === 0],
+    [hide ? 'confirms it, bars on a site not checked' : 'confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 4, gone 0/.test(t))],
+    ...(hide ? [['removes when asked', 'confirmed', (t) => /bars 0, gone 4/.test(t), () => dev({ cmd: 'set', values: { removeSites: ['localhost'] } })]] : []),
   ]) {
+    if (before) { await before(); await sleep(500); }
     await go('http://grid.localhost:8377/?discover');
     const [ok, text] = await until((t) => t.includes(`Promoted: ${state}`) && done(t));
-    await shot(`discover-${state}.png`);
+    await shot(`discover-${name.split(',')[0].replace(/ /g, '-')}.png`);
     failed ||= !ok;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
