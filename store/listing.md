@@ -97,8 +97,12 @@ purposes, or used for credit).
 
 ## Status
 
-- Chrome Web Store: submitted for review on 2026-12-01, to be published
-  automatically when it passes. Item id `mcmggmjifbapkpdobbcjbgdlkmdilhji`.
+- Chrome Web Store: version 1.0.3 submitted for review on 2026-12-01. The
+  review of 1.0.0, sent earlier the same day, was cancelled first, because
+  the dashboard takes no new package while an item is pending review. It is
+  not set to publish automatically: when it passes, the owner publishes it
+  from the dashboard, within 30 days, or it goes back to a draft and has to
+  be reviewed again (Chrome's publishing page, read 2026-12-01). Item id `mcmggmjifbapkpdobbcjbgdlkmdilhji`.
   The dashboard warned that the request for all sites means an in-depth
   review and a delay. Contact address: a forwarding alias, set in the
   dashboard's settings.
@@ -119,10 +123,5 @@ purposes, or used for credit).
   ad was. It also removes only on the five checked sites and folds to a bar
   elsewhere. The popup changed a little (a "Remove here too" row, shorter
   words on two tiles); screenshot 3 on the listings still shows the popup as
-  it was. Firefox has 1.0.3; Chrome is still reviewing 1.0.0, with both
-  faults.
-- Chrome has 1.0.0, also without two earlier changes: nothing is remembered
-  from a private window (1.0.1), and a label on a card in a sideways row hides
-  the card, not the whole row (1.0.2). The dashboard takes no new package
-  while an item is pending review, so a new one goes up either after
-  cancelling that review or as an update once 1.0.0 is published.
+  it was. Both stores have 1.0.3 under review; 1.0.0, 1.0.1 and 1.0.2 were
+  never published anywhere.
