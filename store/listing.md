@@ -102,9 +102,9 @@ purposes, or used for credit).
   The dashboard warned that the request for all sites means an in-depth
   review and a delay. Contact address: a forwarding alias, set in the
   dashboard's settings.
-- Firefox Add-ons: version 1.0.2 submitted on 2026-12-01, awaiting review. It
-  replaced 1.0.1, sent the same day and never reviewed (the site now lists
-  1.0.1 as disabled).
+- Firefox Add-ons: version 1.0.3 submitted on 2026-12-01, awaiting review. It
+  replaced 1.0.1 and 1.0.2, sent the same day and never reviewed (the site
+  now lists both as disabled).
   Address: https://addons.mozilla.org/firefox/addon/unsponsored-posts/ (the
   plain `unsponsored` was taken). Validated with no errors and one warning,
   about Firefox for Android, which is not targeted. Minimum Firefox 140, the
@@ -114,13 +114,13 @@ purposes, or used for credit).
   reviewers give the build steps; rebuilding from that archive gives the same
   files as the submitted package. Icon and the three screenshots are on the
   listing.
-- 1.0.3 (not submitted anywhere yet) fixes removal on Instagram and X: with
-  1.0.2 and earlier Instagram's feed stops after the first removed post and X
-  keeps a white gap where the ad was. It also removes only on the five
-  checked sites and folds to a bar elsewhere. The popup changed a little
-  (a "Remove here too" row, shorter words on two tiles); screenshot 3 on the
-  listings still shows the popup as it was. Firefox is
-  reviewing 1.0.2 and Chrome 1.0.0, both with that fault.
+- 1.0.3 fixes removal on Instagram and X: with 1.0.2 and earlier Instagram's
+  feed stops after the first removed post and X keeps a white gap where the
+  ad was. It also removes only on the five checked sites and folds to a bar
+  elsewhere. The popup changed a little (a "Remove here too" row, shorter
+  words on two tiles); screenshot 3 on the listings still shows the popup as
+  it was. Firefox has 1.0.3; Chrome is still reviewing 1.0.0, with both
+  faults.
 - Chrome has 1.0.0, also without two earlier changes: nothing is remembered
   from a private window (1.0.1), and a label on a card in a sideways row hides
   the card, not the whole row (1.0.2). The dashboard takes no new package
