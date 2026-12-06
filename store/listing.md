@@ -146,3 +146,14 @@ purposes, or used for credit).
   allowlist). Chrome: https://chromewebstore.google.com/detail/mcmggmjifbapkpdobbcjbgdlkmdilhji
   1.0.0,
   1.0.1 and 1.0.2 were never published anywhere.
+- 1.0.4 (commit c8395bc): Firefox for Android, the screen kept still on
+  m.facebook.com, a settings page, and on a phone Facebook's "Open app" banner
+  hidden and its messages opened in the browser. Firefox Add-ons: submitted
+  on 2026-12-06 with Firefox and Firefox for Android ticked (Android was ticked
+  and locked by the manifest's `gecko_android`), validated with no errors or
+  warnings, the source archive attached, and release notes and notes to
+  reviewers explaining the two new permissions (`webRequest`,
+  `webRequestBlocking`); awaiting review. The listing's description does not
+  yet mention the phone features. Chrome Web Store: submitted for review by
+  the owner on 2026-12-06, the same day; the Chrome package has the same
+  permissions as 1.0.3 (the two webRequest permissions are left out).
