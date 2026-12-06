@@ -36,8 +36,8 @@ since 1.0.3 has none of the phone features). The same as above with a part for
 the phone, the GitHub address, and "no tracking" for "no statistics": since
 1.0.4 the popup counts the posts caught, which stays on the device, and "no
 statistics" would read as if it did not. On the Chrome Web Store the owner
-made the same change on 2026-12-06 as a draft; it cannot be submitted while
-1.0.4 is in review, so it goes in after.
+made the same change on 2026-12-06 as a draft; it could not be submitted
+while 1.0.4 was in review, and can be now that 1.0.4 is published there.
 
 > Your ad blocker stops banners and video ads. Sponsored posts in a feed still
 > get through, because they arrive the same way your friends' posts do.
@@ -192,3 +192,7 @@ purposes, or used for credit).
   published. Chrome Web Store: submitted for review by
   the owner on 2026-12-06, the same day; the Chrome package has the same
   permissions as 1.0.3 (the two webRequest permissions are left out).
+  Published the same day: the store page reads Version 1.0.4, Updated
+  December 6, 2026, and Chrome's update service answers version 1.0.4 (still
+  not on the Enhanced Safe Browsing allowlist). Its description still says
+  "no statistics" until the owner submits the draft.
