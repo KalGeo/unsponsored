@@ -30,6 +30,40 @@ it says so.
 > • Open source (GPL-3.0).
 > • Not affiliated with Facebook or Meta.
 
+**Description on Firefox Add-ons, from 1.0.4** (approved by the owner on
+2026-12-06; to go on the listing once 1.0.4 is published there, not before,
+since 1.0.3 has none of the phone features). The same as above with a part for
+the phone, the GitHub address, and "no tracking" for "no statistics": since
+1.0.4 the popup counts the posts caught, which stays on the device, and "no
+statistics" would read as if it did not. On the Chrome Web Store the owner
+made the same change on 2026-12-06 as a draft; it cannot be submitted while
+1.0.4 is in review, so it goes in after.
+
+> Your ad blocker stops banners and video ads. Sponsored posts in a feed still
+> get through, because they arrive the same way your friends' posts do.
+>
+> Unsponsored finds them the way you do: by the label. A site can rewrite its
+> code every day, but it still shows you the word "Sponsored". Unsponsored
+> looks for that word on the screen and hides the post it belongs to.
+>
+> • Built for Facebook. On other sites it works the label out by itself, and
+> folds a post into a bar you can undo before it hides anything for good.
+> • Keep your ad blocker. This does the one job it cannot.
+> • It will not catch every one. It hides posts a site labels as paid, and it
+> can miss some.
+>
+> On your phone (Firefox for Android):
+> • Hides sponsored posts on mobile sites such as m.facebook.com.
+> • Hides Facebook's "Open app" banner at the bottom of the page.
+> • Opens your Facebook messages right in Firefox, instead of asking you to
+> install Messenger. For the messages page only, it tells Facebook that you
+> are on a computer.
+> Both are switches in the add-on's settings, on by default.
+>
+> • Nothing leaves your browser. No account, no server, no tracking.
+> • Open source (GPL-3.0): https://github.com/KalGeo/unsponsored
+> • Not affiliated with Facebook or Meta.
+
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
 
@@ -154,6 +188,7 @@ purposes, or used for credit).
   warnings, the source archive attached, and release notes and notes to
   reviewers explaining the two new permissions (`webRequest`,
   `webRequestBlocking`); awaiting review. The listing's description does not
-  yet mention the phone features. Chrome Web Store: submitted for review by
+  yet mention the phone features; the new one is above, for when 1.0.4 is
+  published. Chrome Web Store: submitted for review by
   the owner on 2026-12-06, the same day; the Chrome package has the same
   permissions as 1.0.3 (the two webRequest permissions are left out).
