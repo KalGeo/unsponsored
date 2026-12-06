@@ -1,5 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unsponsored</title>
 <style>
   /* Sized to fit the 600px a browser gives a popup. System fonts only: the extension
@@ -12,8 +13,10 @@
     :root { --ink: #f4f5f7; --paper: #1d1f24; --soft: #2b2d33; --line: #3a3d45; --dim: #b3b8c2; }
   }
   [hidden] { display: none !important; }
-  body { width: 308px; margin: 0; padding: 16px; font: 13px/18px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
-  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  /* On a phone (Firefox for Android) the popup is a whole screen: it takes the width. */
+  @media (hover: none) and (pointer: coarse) { body { width: auto !important; } }
+  body { width: 308px; margin: 0; padding: 14px 16px; font: 13px/18px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   h1 { margin: 0; font-size: 18px; line-height: 22px; letter-spacing: -0.01em; }
   #what { margin: 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   fieldset { margin: 0 0 12px; padding: 0; border: 0; }
@@ -21,16 +24,19 @@
   small { color: var(--dim); }
 
   .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .modes label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 8px; background: var(--soft); cursor: pointer; }
+  .modes label { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; background: var(--soft); cursor: pointer; }
   .modes label:has(input:checked) { background: #16181d; color: #fff; font-weight: 500; }
   .modes input { margin: 0; accent-color: var(--accent); }
 
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; cursor: pointer; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; cursor: pointer; }
   .row:not([hidden]) + .row { border-top: 1px solid var(--line); }
   .row input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
 
   ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
   li { padding: 4px 10px; border-radius: 999px; background: var(--soft); }
+  #caughtLine { margin: 0; }
+  #caughtLine b { font-variant-numeric: tabular-nums; }
+  #caughtLine button.link { margin: 0; }
   button.link { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--dim); text-decoration: underline; cursor: pointer; }
 
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -45,6 +51,9 @@
   input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
   details label.check { display: flex; align-items: baseline; gap: 8px; }
   details p { margin-bottom: 0; font-size: 12px; color: var(--dim); }
+  #access { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fff4cc; color: #16181d; }
+  #access p { margin: 0 0 8px; }
+  #access button, .allow { padding: 6px 12px; border: 0; border-radius: 6px; background: #16181d; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   footer { padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--dim); }
 </style>
 
@@ -56,6 +65,11 @@
   </div>
 </header>
 
+<section id="access" hidden>
+  <p><b>Not working yet.</b> To hide sponsored posts, it has to read the pages you open. Nothing leaves your device.</p>
+  <button id="allow">Allow on all sites</button>
+</section>
+
 <fieldset>
   <legend>A sponsored post is</legend>
   <div class="modes">
@@ -66,11 +80,11 @@
   </div>
 </fieldset>
 
-<fieldset>
-  <legend>Where</legend>
-  <label class="row" id="siteRow" hidden><span>On <span id="siteName"></span></span><input type="checkbox" id="siteOn"></label>
-  <label class="row" id="removeRow" hidden title="Removing is only on by itself on the sites it was checked on. Anywhere else a sponsored post is folded to a bar until you turn this on."><span>Remove here too <small>· site not checked yet</small></span><input type="checkbox" id="removeHere"></label>
-  <label class="row"><span>Look for sponsored posts on every site</span><input type="checkbox" id="discover"></label>
+<fieldset id="siteBox" hidden>
+  <legend>This site</legend>
+  <label class="row" id="siteRow"><span>Works on <b id="siteName"></b></span><input type="checkbox" id="siteOn"></label>
+  <label class="row phoneFb" hidden><span>Hide the “Open app” banner</span><input type="checkbox" id="hideAppBanner"></label>
+  <label class="row phoneFb" hidden><span>Open Messenger in the browser</span><input type="checkbox" id="messengerInBrowser"></label>
 </fieldset>
 
 <fieldset id="siteFilters" hidden>
@@ -78,14 +92,19 @@
   <ul id="filters"></ul>
 </fieldset>
 
-<fieldset>
+<fieldset id="thisTab">
   <legend>This tab</legend>
-  <div class="stats">
+  <div class="stats" id="tiles">
     <div><b id="s-ads">–</b>found</div>
     <div><b id="s-reader">–</b>in the page</div>
     <div><b id="s-eye">–</b>on screen</div>
   </div>
   <p id="note"></p>
+</fieldset>
+
+<fieldset id="soFar" hidden>
+  <legend>So far</legend>
+  <p id="caughtLine"><span id="caughtText"></span> <button class="link" id="seeWhere">See where</button></p>
 </fieldset>
 
 <details>

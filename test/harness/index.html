@@ -2,6 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Unsponsored harness — feed</title>
+<script>
+  // ?mobile: a phone's layout, one column the width of the screen (for Firefox for Android).
+  if (/[?&]mobile\b/.test(location.search)) document.write('<meta name="viewport" content="width=device-width, initial-scale=1">');
+</script>
 <!--
   A stand-in feed that paints its labels the way the real site does (measured 2026-11-30):
   the label is an SVG <use> chain nine references deep, organic posts carry a zero-size
@@ -35,6 +39,8 @@
   .card { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 13px; }
   .card canvas { width: 120px; height: 70px; border-radius: 8px; }
   .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .mobile .layout { display: block; padding: 8px; }
+  .mobile .feed, .mobile .side { width: auto; }
   #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 260px; }
 </style>
 
@@ -53,6 +59,7 @@
 (async () => {
   const q = new URLSearchParams(location.search);
   if (q.has('dark')) document.documentElement.classList.add('dark');
+  if (q.has('mobile')) document.documentElement.classList.add('mobile');
   const SVG = 'http://www.w3.org/2000/svg';
   const defs = document.getElementById('defs');
   const measure = document.createElement('canvas').getContext('2d');

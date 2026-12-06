@@ -404,9 +404,79 @@ default mode stays "Removed", but it removes only on the sites checked by hand
 (Facebook, Instagram, LinkedIn, X, BBC); on any other site the same mode folds
 the post to a bar. A mistake on a site nobody has looked at then shows as a
 bar with "Show" and "Not an ad", not as a broken page. The user can turn on
-removal for one more site in the popup ("Remove here too"). A site is added to
+removal for one more site in the popup ("Remove completely on this site"; "Remove here too" in 1.0.3). A site is added to
 the list after posts were really removed on it and its list still loaded and
 closed up.
+
+*Decision (owner, 2026-12-05): "Removed" removes everywhere.* The popup row
+for removing on one more site read as a second on/off switch next to "Works on
+<site>", and the owner found the two confusing. Since 1.0.4 there is one
+switch per site, "Works on <site>", and the mode applies on every site. A page
+that breaks is the user's to fix with that switch or with "Folded to a bar".
+Bars still come first while a found label is on probation.
+
+*m.facebook.com in Firefox for Android (2026-12-06, the owner's phone): the
+screen jumped.* Scrolling slowly, the page leapt up by about a post every time
+a removed ad had scrolled far past. The mobile site lays out every post at a
+height it computes itself (inline), swaps a post far above the screen for a
+spacer that high, and sometimes draws a post afresh; it never measures the
+page. A removed ad is one pixel high, but its spacer, or its fresh copy, was
+the full 450–950px, so the page above the screen grew by that much, and
+Firefox's own scroll anchoring did not step in on that site. Now `content.js`
+notes where something on screen is as each scroll begins and, when a marked
+block changes size (a ResizeObserver) or one is marked above the screen, puts
+it back before the browser paints, undoing only the page's change, not the
+user's own scroll. A post drawn afresh is marked at once (the observer that
+saw the old one go reads the page right away), and counted once. Two more
+causes of the same jump: a bar overrode the site's own `display: none` and
+stayed behind as a box the feed no longer counted (the site now gets its way),
+and Chrome's anchoring followed content that a caption pushed down inside an
+outlined post (marked blocks now have `overflow-anchor: none`). On the phone,
+26 ads in about 34,000px of feed, 14 such changes of 628–1478px, none seen;
+the owner saw no jump. The harness page `virtual.html` copies that feed and
+checks every painted frame, with the browser's anchoring and without it; with
+the fix switched off it shows 8 jumps of 659px.
+
+*Decision (owner, 2026-12-06): hide Facebook's "Open app" banner on a phone.*
+The mobile site keeps a bar at the bottom of the screen asking to open the
+app. The owner asked for it to go, on by default, with a switch "in the
+settings": *Hide the "Open app" banner*, on a settings page of its own
+(`options.html`, which Firefox for Android shows as **Settings** under the
+gear beside the add-on in its menu; the owner looked for it there first) and
+in the popup's *This site* box on Facebook, both on a phone only. The settings
+page also has the mode, so it is not empty on a desktop. The banner is the one
+thing the extension hides that is not a sponsored post. It is found by the
+component id the site gives it, `data-comp-id="22222"` (its other components
+are numbered 5, 6, 7...), which stayed the same over reloads and with
+Facebook in English, Greek, Arabic, Japanese and Hindi (the owner's account
+switched to each and back with their leave, 2026-12-06), where the bar reads
+"Open app", "Άνοιγμα εφαρμογής", "فتح التطبيق", "アプリを開く" and "ऐप खोलें". In
+case the id changes, also the old way, by place and words: the
+innermost fixed element at the bottom of the screen, at most 160px high, whose
+short text is one of those two. Not by width: held sideways, the page kept the
+bar as wide as the upright screen. It stops with the rest of the extension when
+the site is switched off.
+
+*Decision (owner, 2026-12-06): Messenger in the browser, on a phone.* On
+m.facebook.com the messages tab offers only "Get Messenger", and
+facebook.com/messages tells a phone "This browser isn't supported". With
+Firefox's own "Desktop site" switch the same page is Messenger, laid out for
+the screen. The owner asked for messages to open in Firefox without the app,
+so on Firefox for Android, while *Open Messenger in the browser* is on (by
+default; settings page and popup), `background.js` gives the request for
+www.facebook.com/messages, and what that page asks facebook.com for, the
+User-Agent this Firefox sends as a desktop, and redirects m.facebook.com/messages
+and messenger.com there; `content.js` sends the messages tab there, found by
+the site's key for its counter (`messages.jewel...`, the same in all five
+languages; the tab's label stayed English in all of them, and is the
+fallback). Messenger opened from the tab in each. Firefox
+then also reports the desktop agent to the page's scripts. The feed stays the
+mobile site, because only requests from www.facebook.com change, which a phone
+otherwise only sees redirected to m.facebook.com. Firefox for Android has no
+declarativeNetRequest (161 drops the permission), so this is blocking
+webRequest, which Firefox keeps in Manifest V3; the listeners are added on a
+phone only, and the Chrome package leaves the two permissions out. Checked on
+the owner's phone: the tab, both addresses, and a feed that stays mobile.
 
 *Third real site, Wolt (2026-12-01, the owner's Firefox): a wrong block.* The
 label "Χορηγούμενο" sits at the bottom of a restaurant card, and the cards sit

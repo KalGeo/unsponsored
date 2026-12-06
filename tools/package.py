@@ -23,6 +23,10 @@ def manifest(browser):
     if browser == 'chrome':
         m.pop('browser_specific_settings', None)
         m['background'].pop('scripts', None)
+        m['action'].pop('default_area', None)            # Firefox only: where the button starts
+        # Firefox for Android only (Messenger in the browser): Chrome runs on no phone,
+        # and has no blocking webRequest in Manifest V3.
+        m['permissions'] = [p for p in m['permissions'] if p not in ('webRequest', 'webRequestBlocking')]
     else:
         m['background'].pop('service_worker', None)
     return m

@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsponsored settings</title>
+<!--
+  The add-on's settings page: in Firefox for Android it is "Settings" under the gear
+  beside Unsponsored in the menu, on a desktop the add-on's options. The same choices
+  are in the popup; this page keeps the ones that hold on every site.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #16181d; --paper: #fff; --soft: #eef0f3; --line: #e1e4e9; --dim: #5b616e; --accent: #ffd43b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #f4f5f7; --paper: #1d1f24; --soft: #2b2d33; --line: #3a3d45; --dim: #b3b8c2; }
+  }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 20px; font: 15px/22px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  main { max-width: 480px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 20px; line-height: 26px; }
+  fieldset { margin: 0 0 20px; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .modes label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--soft); cursor: pointer; }
+  .modes label:has(input:checked) { background: #16181d; color: #fff; font-weight: 500; }
+  .modes input { margin: 0; accent-color: var(--accent); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; cursor: pointer; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+  .row small { display: block; font-size: 13px; line-height: 18px; color: var(--dim); }
+  footer { padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--dim); }
+</style>
+<main>
+  <header>
+    <img src="../icons/icon-48.png" width="40" height="40" alt="">
+    <h1>Unsponsored</h1>
+  </header>
+
+  <fieldset>
+    <legend>A sponsored post is</legend>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="hide"> Removed</label>
+      <label><input type="radio" name="mode" value="collapse"> Folded to a bar</label>
+      <label><input type="radio" name="mode" value="highlight"> Outlined</label>
+      <label><input type="radio" name="mode" value="off"> Left alone</label>
+    </div>
+  </fieldset>
+
+  <fieldset id="facebook" hidden>
+    <legend>Facebook</legend>
+    <label class="row">
+      <span>Hide the “Open app” banner<small>The bar at the bottom of the page that asks you to open the Facebook app.</small></span>
+      <input type="checkbox" id="hideAppBanner">
+    </label>
+    <label class="row">
+      <span>Open Messenger in the browser<small>Your messages open here, in Facebook's computer version, instead of asking for the Messenger app.</small></span>
+      <input type="checkbox" id="messengerInBrowser">
+    </label>
+  </fieldset>
+
+  <footer>Switching it off for one site, and what it found there, are in the popup: tap Unsponsored in the menu.</footer>
+</main>
+<script src="options.js"></script>

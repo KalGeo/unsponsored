@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Unsponsored caught</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16181d; --paper: #fff; --soft: #eef0f3; --line: #e1e4e9; --dim: #5b616e; --bar: #ffd43b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f4f5f7; --paper: #1d1f24; --soft: #2b2d33; --line: #3a3d45; --dim: #b3b8c2; } }
+  body { margin: 0; padding: 64px 24px; font: 16px/24px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  main { max-width: 520px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 24px; line-height: 30px; }
+  p { margin: 0 0 16px; }
+  .dim { color: var(--dim); }
+  table { width: 100%; margin: 8px 0 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+  td.site { width: 45%; padding-right: 12px; overflow-wrap: anywhere; }
+  td.bar span { display: block; height: 10px; min-width: 3px; border-radius: 5px; background: var(--bar); }
+  td.n { width: 1%; padding-left: 12px; text-align: right; white-space: nowrap; font-weight: 600; }
+  button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  button.sure { border-color: #d92d20; background: #d92d20; color: #fff; }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <header>
+    <img src="../icons/icon-48.png" width="48" height="48" alt="">
+    <h1>What Unsponsored caught</h1>
+  </header>
+  <p id="summary"></p>
+  <table id="sites" hidden><tbody></tbody></table>
+  <p class="dim">Counted on this device only: nothing is sent anywhere, and nothing is counted in a private window. A post counts each time a page shows it, so the same post seen on two visits counts twice.</p>
+  <p><button id="clear" hidden>Clear the count</button></p>
+</main>
+<script src="caught.js"></script>

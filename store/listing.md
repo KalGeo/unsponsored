@@ -94,6 +94,22 @@ purposes, or used for credit).
 - Source code: asked for, because the package's manifest is written by a
   script. Nothing is minified or bundled.
 - Licence: GPL-3.0.
+- Firefox for Android: from 1.0.4 the manifest declares `gecko_android` with
+  a minimum of 142 (the first Firefox for Android that knows the
+  data-collection declaration). On upload, tick Android as well as desktop
+  among the compatible platforms. On a phone it also hides Facebook's "Open
+  app" banner and opens Facebook's messages in the browser instead of asking
+  for the Messenger app (two switches in the add-on's new settings page and in
+  the popup, both on by default); worth a line each in the release notes and
+  the description.
+- Permissions new in 1.0.4, Firefox only (the Chrome package leaves them out):
+  `webRequest` and `webRequestBlocking`, for Messenger in the browser on a
+  phone: requests for www.facebook.com/messages, and what that page asks
+  facebook.com for, carry the User-Agent this Firefox sends as a desktop, and
+  m.facebook.com/messages and messenger.com are redirected there. The
+  listeners are added on Firefox for Android only. Neither permission has an
+  install or update prompt in Firefox. Firefox for Android has no
+  declarativeNetRequest (161 drops the permission).
 
 ## Status
 
@@ -106,9 +122,10 @@ purposes, or used for credit).
   The dashboard warned that the request for all sites means an in-depth
   review and a delay. Contact address: a forwarding alias, set in the
   dashboard's settings.
-- Firefox Add-ons: version 1.0.3 submitted on 2026-12-01, awaiting review. It
-  replaced 1.0.1 and 1.0.2, sent the same day and never reviewed (the site
-  now lists both as disabled).
+- Firefox Add-ons: version 1.0.3 submitted on 2026-12-01 and approved: public
+  by 2026-12-04, the first published version anywhere. It replaced 1.0.1 and
+  1.0.2, sent the same day and never reviewed (the site lists both as
+  disabled). The author shown on the listing is the account's display name.
   Address: https://addons.mozilla.org/firefox/addon/unsponsored-posts/ (the
   plain `unsponsored` was taken). Validated with no errors and one warning,
   about Firefox for Android, which is not targeted. Minimum Firefox 140, the
@@ -123,5 +140,9 @@ purposes, or used for credit).
   ad was. It also removes only on the five checked sites and folds to a bar
   elsewhere. The popup changed a little (a "Remove here too" row, shorter
   words on two tiles); screenshot 3 on the listings still shows the popup as
-  it was. Both stores have 1.0.3 under review; 1.0.0, 1.0.1 and 1.0.2 were
-  never published anywhere.
+  it was. Both stores have published 1.0.3: Firefox by 2026-12-04, Chrome on
+  2026-12-04 (approved 2026-12-02, published by hand that day; Chrome's update
+  service then answered version 1.0.3, not yet on the Enhanced Safe Browsing
+  allowlist). Chrome: https://chromewebstore.google.com/detail/mcmggmjifbapkpdobbcjbgdlkmdilhji
+  1.0.0,
+  1.0.1 and 1.0.2 were never published anywhere.

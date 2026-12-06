@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsponsored is not working yet</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16181d; --paper: #fff; --dim: #5b616e; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f4f5f7; --paper: #1d1f24; --dim: #b3b8c2; } }
+  body { margin: 0; padding: 64px 24px; font: 16px/24px system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  main { max-width: 480px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 24px; line-height: 30px; }
+  p { margin: 0 0 16px; }
+  small, .dim { color: var(--dim); }
+  button { padding: 10px 18px; border: 0; border-radius: 8px; background: #16181d; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { button { background: #ffd43b; color: #16181d; } }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <header>
+    <img src="../icons/icon-48.png" width="48" height="48" alt="">
+    <h1 id="title">Unsponsored is not working yet</h1>
+  </header>
+  <div id="ask">
+    <p>To hide sponsored posts, it has to read the pages you open. Until you allow that, it can do nothing.</p>
+    <p class="dim">Nothing leaves your device.</p>
+    <p><button id="allow">Allow on all sites</button></p>
+  </div>
+  <div id="done" hidden>
+    <p>Reload any page you have open, and it starts.</p>
+    <p><button id="close">Done</button></p>
+  </div>
+</main>
+<script src="welcome.js"></script>

@@ -59,7 +59,7 @@ try {
   // Set the mode once, from any page the extension runs on.
   await wd('POST', `${S}/url`, { url: 'http://grid.localhost:8377/?none' });
   await sleep(1500);
-  await dev({ cmd: 'set', values: { mode, removeSites: [] } });
+  await dev({ cmd: 'set', values: { mode } });
   await sleep(500);
 
   // With nothing installed, the extension has to find the grid's filter by itself:
@@ -70,13 +70,11 @@ try {
     return [false, text];
   };
   const touched = (text) => /wrong 0/.test(text) && +(/untouched (\d+)/.exec(text) || [])[1];
-  // The test site is not one of the checked sites, so in remove mode a confirmed filter
-  // still folds to bars, until the user asks for removal there (removeSites).
+  // In remove mode a filter on probation folds to bars; a confirmed one removes.
   const hide = mode === 'hide';
   for (const [name, state, done, before] of [
     ['finds a filter', 'probation', (t) => touched(t) < 4],
-    [hide ? 'confirms it, bars on a site not checked' : 'confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 4, gone 0/.test(t))],
-    ...(hide ? [['removes when asked', 'confirmed', (t) => /bars 0, gone 4/.test(t), () => dev({ cmd: 'set', values: { removeSites: ['localhost'] } })]] : []),
+    [hide ? 'confirms it and removes' : 'confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 0, gone 4/.test(t))],
   ]) {
     if (before) { await before(); await sleep(500); }
     await wd('POST', `${S}/url`, { url: 'http://grid.localhost:8377/?discover' });
@@ -103,6 +101,13 @@ try {
       if (!ok) console.log(JSON.stringify(report, null, 1));
     } catch { /* the page did not get that far */ }
   }
+
+  // A feed that counts a post at its own height, whatever the extension made of it:
+  // the screen must stay still as removed posts scroll by (virtual.html).
+  await wd('POST', `${S}/url`, { url: 'http://virtual.localhost:8377/' });
+  const [, steady] = await until((t) => /^steady: (ok|FAIL|extension)/.test(t), 180);
+  failed ||= !/^steady: ok/.test(steady);
+  console.log(`${/^steady: ok/.test(steady) ? 'ok  ' : 'FAIL'} ${steady}`);
 } finally {
   await wd('DELETE', S).catch(() => {});
   stop();

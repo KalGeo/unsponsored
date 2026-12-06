@@ -207,14 +207,6 @@ export function applies(site, host) {
   return h === site || h.endsWith(`.${site}`);
 }
 
-// The sites where "Removed" has been checked by hand: posts really were removed there
-// and the page went on working (README, known limits). Anywhere else "Removed" folds
-// the post to a bar, which a page survives and a person can open, until the user says
-// to remove on that site too (the setting removeSites). Taking a post out of a page
-// broke three of the first five sites it was tried on.
-export const CHECKED_SITES = ['facebook.com', 'instagram.com', 'linkedin.com', 'x.com', 'bbc.com'];
-export const removesOn = (host, removeSites = []) => [...CHECKED_SITES, ...removeSites].some((s) => applies(s, host));
-
 // The filters to use on a page: enabled, not rejected, for this host. Each comes with
 // its id, its normalised label, where it came from and whether it is still on probation.
 export function filtersForHost(store, host) {

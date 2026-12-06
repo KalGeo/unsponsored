@@ -1,44 +1,49 @@
-import { canonSite, applies, CHECKED_SITES } from './filters.js';
+import { canonSite, applies } from './filters.js';
 import { RULES } from './discovery.js';
 
-const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [], removeSites: [] };
+const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true };
 const $ = (id) => document.getElementById(id);
 const STATS = ['ads', 'eye', 'reader', 'both', 'looks'];
 
 let site = '';      // the current tab's site, as filters name it ('' when it has none)
 let tabId = null;
+let offHere = false; // the user turned it off on this site
+const android = await chrome.runtime.getPlatformInfo().then((i) => i.os === 'android', () => false);
 
 async function load() {
   const s = await chrome.storage.local.get(DEFAULTS);
   for (const r of document.querySelectorAll('input[name="mode"]')) r.checked = r.value === s.mode;
-  for (const id of ['eye', 'reader', 'devHooks', 'discover']) $(id).checked = s[id];
+  for (const id of ['eye', 'reader', 'devHooks']) $(id).checked = s[id];
+  offHere = !!site && s.offSites.some((x) => applies(x, site));
+  $('siteBox').hidden = !site;
   $('extraWords').value = s.extraWords;
-  $('siteOn').checked = !s.offSites.some((x) => applies(x, site));
-  // "Removed" only removes on the sites it was checked on; on any other the user can ask for it.
-  $('removeHere').checked = s.removeSites.some((x) => applies(x, site));
-  $('removeRow').hidden = !site || s.mode !== 'hide' || CHECKED_SITES.some((x) => applies(x, site));
+  $('siteOn').checked = !offHere;
+  // Facebook's "Open app" bar and its want of the Messenger app are on its mobile site
+  // only (content.js, background.js).
+  for (const e of document.querySelectorAll('.phoneFb')) e.hidden = !(android && site === 'facebook.com') || offHere;
+  for (const id of ['hideAppBanner', 'messengerInBrowser']) $(id).checked = s[id];
+  $('tiles').hidden = offHere;
+  showFilters();
 }
 
 for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener('change', async () => { await chrome.storage.local.set({ mode: r.value }); load(); });
 }
-for (const id of ['eye', 'reader', 'devHooks', 'discover']) {
+for (const id of ['eye', 'reader', 'devHooks']) {
   $(id).addEventListener('change', () => chrome.storage.local.set({ [id]: $(id).checked }));
 }
 $('extraWords').addEventListener('change', () => chrome.storage.local.set({ extraWords: $('extraWords').value }));
+for (const id of ['hideAppBanner', 'messengerInBrowser']) {
+  $(id).addEventListener('change', () => chrome.storage.local.set({ [id]: $(id).checked }));
+}
 
 $('siteOn').addEventListener('change', async () => {
   if (!site) return;
   const { offSites } = await chrome.storage.local.get({ offSites: [] });
   const rest = offSites.filter((x) => x !== site);
   await chrome.storage.local.set({ offSites: $('siteOn').checked ? rest : [...rest, site] });
-});
-
-$('removeHere').addEventListener('change', async () => {
-  if (!site) return;
-  const { removeSites } = await chrome.storage.local.get({ removeSites: [] });
-  const rest = removeSites.filter((x) => x !== site);
-  await chrome.storage.local.set({ removeSites: $('removeHere').checked ? [...rest, site] : rest });
+  await load();
+  showStats();
 });
 
 $('forget').addEventListener('click', async () => {
@@ -73,9 +78,28 @@ async function showFilters() {
     li.append(name, state);
     list.append(li);
   }
-  $('siteFilters').hidden = !entries.length;
+  $('siteFilters').hidden = !entries.length || offHere;
   $('forget').hidden = !entries.some(([, e]) => e.source === 'found');
 }
+
+// What was caught on every site so far (counted by the service worker).
+const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+async function showCaught() {
+  const { caught } = await chrome.storage.local.get({ caught: null });
+  const counts = Object.values((caught && caught.sites) || {});
+  const total = counts.reduce((a, b) => a + b, 0);
+  $('soFar').hidden = !total;
+  if (!total) return;
+  const text = $('caughtText');
+  text.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = plural(total, 'sponsored post', 'sponsored posts');
+  text.append(b, ` caught on ${plural(counts.length, 'site', 'sites')}.`);
+}
+$('seeWhere').addEventListener('click', async () => {
+  await chrome.tabs.create({ url: chrome.runtime.getURL('src/caught.html') });
+  window.close();
+});
 
 async function showStats() {
   const note = $('note');
@@ -83,14 +107,27 @@ async function showStats() {
     const st = await chrome.tabs.sendMessage(tabId, { type: 'stats' });
     for (const k of STATS) $(`s-${k}`).textContent = st.active ? st[k] : '–';
     note.className = st.active && st.error ? 'error' : '';
-    if (!st.active) note.textContent = st.looking ? 'No sponsored posts seen on this site yet.' : 'Nothing to do on this site.';
+    if (!st.active) note.textContent = offHere ? 'Off on this site. Turn it back on above.' : st.looking ? 'No sponsored posts seen on this site yet.' : 'Nothing to do on this site.';
     else note.textContent = st.error || `Looking for: ${st.labels.join(', ')}${st.lookMs ? ` · last look ${st.lookMs} ms` : ''}`;
   } catch {
     for (const k of STATS) $(`s-${k}`).textContent = '–';
     note.className = '';
-    note.textContent = 'Not available on this page.';
+    // A page opened before the extension could run there has no content script yet.
+    note.textContent = site ? (offHere ? 'Off on this site. Turn it back on above.' : 'Reload this page to start here.') : 'Not available on this page.';
   }
 }
+
+// Access to the sites. Chrome grants it at install; Firefox may not (seen 2026-12-05:
+// installed from the store, the add-on had no site at all and Firefox offered access one
+// site at a time). Without it nothing runs, so the popup says so first.
+const ALL_SITES = { origins: ['<all_urls>'] };
+async function showAccess() {
+  const ok = await chrome.permissions.contains(ALL_SITES);
+  $('access').hidden = ok;
+  $('thisTab').hidden = !ok;
+}
+// Asked straight from the click: Firefox only shows its question for a request made by one.
+$('allow').addEventListener('click', () => { chrome.permissions.request(ALL_SITES).then(showAccess, showAccess); });
 
 // Opened as a page with ?url=<match pattern>, the popup describes the tab showing that
 // address instead of the tab in front (store/shots.mjs takes its picture that way).
@@ -98,16 +135,15 @@ const other = new URLSearchParams(location.search).get('url');
 const [tab] = await chrome.tabs.query(other ? { url: other } : { active: true, currentWindow: true });
 tabId = tab ? tab.id : null;
 try { site = /^https?:$/.test(new URL(tab.url).protocol) ? canonSite(new URL(tab.url).hostname) : ''; } catch { site = ''; }
-if (site) {
-  $('siteName').textContent = site;
-  $('siteRow').hidden = false;
-}
+if (site) $('siteName').textContent = site;
 
 load();
+showAccess();
 // Detector switches and dev hooks are for development: shown only in unpacked builds.
 chrome.management.getSelf().then((me) => {
   if (me.installType === 'development') for (const e of document.querySelectorAll('.dev')) e.hidden = false;
 });
 showStats();
 showFilters();
-setInterval(() => { showStats(); showFilters(); }, 1000);
+showCaught();
+setInterval(() => { showStats(); showFilters(); showCaught(); }, 1000);

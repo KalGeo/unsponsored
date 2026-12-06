@@ -38,6 +38,35 @@ Unsponsored marked them.
 3. Open facebook.com. Sponsored posts are removed (the default). The toolbar
    popup switches to *folded to a bar*, to *outlined* (for checking) or off, turns the
    extension off for one site, and shows what it uses on the current site.
+   Under *So far* it counts the sponsored posts caught; *See where* lists them
+   site by site, with a button that clears the count (since 1.0.4).
+4. Firefox for Android (since 1.0.4; Firefox 142 or later): with USB debugging
+   on in the phone's developer options and **Remote debugging via USB** on in
+   Firefox's settings, `npx web-ext run -t firefox-android --adb-device <id>
+   --firefox-apk org.mozilla.firefox --source-dir <unzipped firefox package>`
+   loads it as a temporary add-on. The popup is under the menu, **Extensions →
+   Unsponsored**, and fills the screen. It works on a site's mobile pages
+   (m.facebook.com counts as facebook.com), not inside the Facebook or Reddit
+   apps, which no extension can reach. On Facebook it also hides the bar at the
+   bottom that says "Open app", and opens the messages in the browser: the
+   messages tab, m.facebook.com/messages and messenger.com lead to
+   facebook.com/messages, which Facebook serves as it would to Firefox on a
+   computer (the feed stays the mobile site). Without that, Facebook says the
+   browser is not supported and asks for the Messenger app. The first time, it
+   asks for the PIN that restores end-to-end encrypted chats, as on a
+   computer. Both switches, *Hide the "Open app" banner* and *Open Messenger
+   in the browser*, are on by default; they are in the add-on's settings (the
+   gear beside Unsponsored in the menu, then **Settings**) and in the popup's
+   *This site* box on Facebook, on a phone only. The bar and the messages tab
+   are found by the site's own ids for them, which do not change with the
+   language (checked in English, Greek, Arabic, Japanese and Hindi). A change made in the
+   settings reaches the Facebook tab when it is in front again (Firefox pauses
+   tabs behind). Chrome for Android takes no extensions at all.
+
+   Firefox for Android keeps the manifest of a version it has seen: loaded
+   again at the same version with new permissions, the add-on ran without them
+   (2026-12-06). To try a changed manifest on a phone, give the unzipped copy a
+   new version number.
 
 The extension asks for access to all sites for two reasons: the screenshot
 API (`tabs.captureVisibleTab`) requires it, and filters can name any site. On a
@@ -147,19 +176,77 @@ happened to the ads.
 
 `npm run firefox` needs geckodriver (it ships with Firefox's snap). It starts a
 Firefox of its own with a throwaway profile, loads the extension as a temporary
-add-on, and checks four things: the extension finds the grid's filter by
-itself, confirms it on the second visit, and passes the feed and the grid.
+add-on, and checks five things: the extension finds the grid's filter by
+itself, confirms it on the second visit, passes the feed and the grid, and
+keeps the screen still on `virtual.html` (http://virtual.localhost:8377/), a
+feed laid out the way m.facebook.com's is: it counts every post at a height it
+computed itself and swaps posts far above the screen for spacers that high, so
+a post the extension removed would make the page jump. The page scrolls itself
+slowly and fast, with the browser's scroll anchoring and without it, and fails
+on any painted frame where the middle of the screen moved by other than the
+scroll.
 `--mode=hide` runs it in remove mode (the default is outline, so the eye takes
 part) and also checks how a removed post is removed: in a column it must stay
 in its place as a box one pixel high, beside other cards it must have no box
 at all. `--mode=collapse` runs it with bars. `--show` opens a window. `npm run chrome` does the same checks in a
 Chrome of its own; both take `--addon=dist/….zip` to test a built package. Screenshots land in `test/harness/out/firefox`.
 
+The feed page takes `?mobile`: one column the width of the screen, with a
+mobile viewport, for Firefox for Android. Checked on 2026-12-05 in an Android 16
+emulator (Pixel 7 screen, devicePixelRatio 2.6) with Firefox 161.0.1: the
+desktop feed marked 5/5 and removed right; with `?mobile` in outline mode the
+eye confirmed the label in view (1/1). The popup and *See where* work there
+too. Firefox for Android draws `captureVisibleTab` at devicePixelRatio from the
+page's top left corner, whatever the zoom, so on Android the eye takes its
+scale from devicePixelRatio, not from the picture's width; on a page with no
+mobile layout, shown zoomed out, it then sees only the part of the page that
+fits the screen at full size.
+
+On a real phone (2026-12-06, the owner's, Android 16, Firefox 161.0.1, loaded
+with `web-ext run` over USB) on the owner's own m.facebook.com feed: both
+sponsored posts in view were removed before they reached the screen and the
+eye confirmed both labels (score 1.00). Scrolling slowly, the screen jumped by
+about a post each time a removed ad had scrolled far past; fixed the same day
+(docs/DESIGN.md, under milestones), after which 26 ads were removed in about
+34,000px of feed and the owner saw no jump.
+
 To check the eye against a saved 1:1 screenshot instead:
 `node test/harness/check.mjs <outDir> <screenshot> [--name=grid]`.
 
 ## Known limits
 
+- Site access: Chrome grants it at install. Firefox may not: on 2026-12-05 the
+  1.0.3 installed from Firefox Add-ons (Firefox 161) had no site at all, and
+  Firefox offered access one site at a time. Since 1.0.4, when access is
+  missing the toolbar button shows a red "!", the popup offers "Allow on all
+  sites", and an install or update opens a page that asks once. Checked in Firefox
+  with `extensions.originControls.grantByDefault` off (which reproduces it);
+  the browser's own question, after the click, cannot be driven by a test.
+- It works on every site. The popup's "Works on <site>" turns it off on the
+  site in front: that site's pages get no filters and no words to look for, so
+  nothing runs there, and the toolbar icon turns grey on it (since 1.0.4; the
+  "Look for sponsored posts on every site" switch of 1.0.3 is gone, and its
+  stored value is deleted). The browser still lists access to all sites,
+  because of the next point.
+- The count under *So far* is of posts shown, not of different posts: a post
+  counts once per page load, so one seen on two visits counts twice. A post
+  the page draws afresh while scrolling (m.facebook.com does) counts once, by
+  its text, so two different ads with the same first 300 characters count as
+  one. A post the user calls "not an ad" comes off it. It is kept in the
+  extension's storage on the device, never from a private window, and a page that
+  closes within 1.5 s of catching a post may leave it out (the count is sent
+  when the page hides, which a browser does not always wait for).
+- Scrolling up fast past a post the page drew afresh, the post can reach the
+  screen before the reader gets to it (it reads half a screen above and 2½
+  below, a few times a second), and is then removed in sight. Seen only in the
+  harness at 90px a frame.
+- Access to all sites cannot be narrowed to a list of sites without losing the
+  eye. `tabs.captureVisibleTab` is only there with access to all sites (or
+  after a click on the toolbar button, tab by tab). Tried on 2026-12-05 with
+  access to the test site alone: Firefox 161 answers "captureVisibleTab is
+  not a function", Chrome 158 "Either the '<all_urls>' or 'activeTab'
+  permission is required". The reader still works then, but only Facebook has
+  built-in filters; every other site gets its filter from what the eye sees.
 - Firefox: checked on the test pages and on Facebook (Firefox 161, 2026-12-01,
   eye and reader both). With `privacy.resistFingerprinting` on, Firefox hands
   back noise for anything read from a canvas, which is how the eye gets its
@@ -177,13 +264,15 @@ To check the eye against a saved 1:1 screenshot instead:
   after three sightings by the eye on two visits, and the next ads removed by
   the reader. Until a site's filter is confirmed, an ad the eye has not looked
   at yet stays visible. Other sites are untried.
-- "Removed" only removes on the sites where that was checked by hand:
-  Facebook, Instagram, LinkedIn, X and BBC (`CHECKED_SITES` in
-  `src/filters.js`). On every other site it folds the post to a bar, which a
-  page survives and a person can open, until the user turns on "Remove here
-  too" for that site in the popup. Taking posts out of a page broke three of
-  the first five sites it was tried on (below), so a site joins the list only
-  after posts were really removed on it and the page went on working.
+- "Removed" removes on every site (since 1.0.4). In 1.0.3 it removed only on
+  the sites where that was checked by hand (Facebook, Instagram, LinkedIn, X,
+  BBC) and folded the post to a bar anywhere else, unless the user ticked
+  "Remove here too" in the popup; that row confused, so it is gone, and its
+  stored value is deleted. Taking posts out of a page broke three of the first
+  five sites it was tried on (below), before the 1.0.3 fix; a site nobody has
+  checked may still break. The way out is the popup: "Folded to a bar", or
+  "Works on <site>" turned off. While a site's label is still being learned,
+  "Removed" folds its posts to bars anyway, until the eye confirms the label.
 - Removing a post by giving it no box at all (`display: none`) broke two
   sites on 2026-12-01. On Instagram the feed stopped: nothing came after the
   first removed post. On X the post went but a white gap of its size stayed.
@@ -217,6 +306,14 @@ To check the eye against a saved 1:1 screenshot instead:
   list entry, counts as a sighting while a site is being learned.
 - The eye matches rendered text. If a label is ever drawn in a way the canvas
   cannot reproduce (an image, a custom glyph mapping), it needs real OCR.
+- A post that is a shadow host (its inside drawn from a shadow root, as on
+  Reddit) cannot have that inside hidden by the page's styles. Seen in the
+  owner's Firefox on Reddit on 2026-12-05: the bar was squeezed into a narrow
+  column beside the post, which still showed. Since 1.0.4 such a post is
+  marked `data-unsponsored-shadow` and its bar is laid over it, one bar high,
+  with the inside unseen and cut off; a long bar text ends in "…". Checked on
+  a stand-in page with an open and a closed shadow root (Firefox 161, Chrome
+  158), not on Reddit itself.
 - Marked blocks carry fixed attribute names, which a site could look for.
 
 ## Look

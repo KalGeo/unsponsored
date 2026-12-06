@@ -1,6 +1,19 @@
 /* What happens to a block marked data-unsponsored="ad" depends on the mode set on
    <html>, and on whether its filter is still on probation (data-unsponsored-state). */
 
+/* The browser's own scroll anchoring must not hold on to something inside a marked
+   block: a caption or a bar moves what is inside, and Chrome then moved the whole page
+   to follow it (a post half off the top of the screen, outlined, 2026-12-06). Keeping
+   the screen still around marked blocks is content.js's business. */
+[data-unsponsored="ad"] {
+  overflow-anchor: none !important;
+}
+
+/* Facebook's "Open app" bar at the bottom of the mobile site (content.js). */
+[data-unsponsored-banner] {
+  display: none !important;
+}
+
 /* ---- outline: for checking ---- */
 
 html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"] {
@@ -20,10 +33,13 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
 /* ---- bar: "collapse" mode, and any filter on probation in "remove" mode ----
    The bar is the block's own ::before and ::after, laid out side by side. Nothing
    is inserted into the page, which frameworks do not forgive. A click on the right
-   end means "not an ad" (NOT_AD_ZONE in content.js); anywhere else shows the block. */
+   end means "not an ad" (NOT_AD_ZONE in content.js); anywhere else shows the block.
+   A feed that puts a post it has scrolled far past out of the way (display: none in
+   its style attribute, as m.facebook.com does) gets its way: a bar left behind would
+   be a box the feed no longer counts, and the page would jump (2026-12-06). */
 
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]),
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]) {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]),
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
   display: flex !important;
   flex-flow: row nowrap !important;
   justify-content: flex-start !important;
@@ -77,6 +93,55 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-stat
   color: inherit !important;
   opacity: 0.8 !important;
   background: rgba(127, 127, 127, 0.16) !important;
+}
+
+/* A block with a shadow root (data-unsponsored-shadow, set in content.js) draws its own
+   inside, which the rules above cannot hide child by child. Seen on Reddit on
+   2026-12-05: the bar was squeezed into a narrow column beside the post, which still
+   showed. There the block is one bar high, its inside unseen and cut off, and the two
+   halves of the bar are laid over it. */
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]),
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
+  display: block !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+  height: 42px !important;
+  max-height: 42px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open])::before,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
+  position: absolute !important;
+  top: 4px !important;
+  left: 0 !important;
+  right: 104px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  visibility: visible !important;
+}
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open])::after,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open])::after {
+  position: absolute !important;
+  top: 4px !important;
+  right: 0 !important;
+  margin: 0 !important;
+  visibility: visible !important;
+}
+
+/* Its outline's caption likewise sits over it, in the top right corner, away from
+   where a label usually is: among what it draws it would take a cell of its grid. */
+html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-shadow] {
+  position: relative !important;
+}
+html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-shadow]::before {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  z-index: 1 !important;
 }
 
 /* ---- remove: a confirmed filter's block takes no room ----

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Unsponsored harness — a feed that keeps its own heights</title>
+<!--
+  A feed laid out the way m.facebook.com's is (seen in Firefox for Android, 2026-12-06):
+  each item carries the height the feed computed for it, inline; an item far above the
+  screen is swapped out (display: none) for that much filler at the top, and on the
+  way back it is drawn afresh as a new node. The feed never measures the page, so an
+  item the extension made smaller is still counted at the feed's own height, and the
+  page above the screen grows or shrinks by the difference.
+
+  The page scrolls itself down and back up, a frame at a time (slowly, then fast; with
+  the browser's scroll anchoring and without it), and after each painted frame checks
+  that what is in the middle of the screen moved by exactly as much as it scrolled.
+  Served on http://virtual.localhost:8377/.
+-->
+<style>
+  body { margin: 0; background: #fff; font: 15px/20px system-ui, sans-serif; color: #1c1e21; }
+  #feed { width: 600px; margin: 0 auto; }
+  .item { box-sizing: border-box; padding: 12px; border-bottom: 8px solid #e4e6eb; overflow: hidden; }
+  .head { font-size: 13px; color: #65676b; }
+  .pic { height: 260px; margin-top: 8px; border-radius: 8px; background: linear-gradient(90deg, #ccd, #aab); }
+  #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 300px; }
+</style>
+<div id="feed"><div id="filler"></div></div>
+<div id="result">running…</div>
+<script src="/test/harness/common.js"></script>
+<script>
+(async () => {
+  const A = 'data-unsponsored';
+  const root = document.documentElement;
+  const feed = document.getElementById('feed'), filler = document.getElementById('filler');
+  const model = [];
+  for (let i = 0; i < 40; i++) model.push({ i, ad: i % 5 === 2, h: 420 + ((i * 137) % 5) * 60, node: null, out: false });
+
+  function draw(m) {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.style.height = `${m.h}px`;
+    el.innerHTML = m.ad
+      ? `<div class="head"><b>Brand ${m.i}</b><br><span>Sponsored</span> · ◔</div><div>Buy the thing number ${m.i}. It is very good.</div><div class="pic"></div>`
+      : `<div class="head"><b>Friend ${m.i}</b><br><span>${m.i} h</span> · ◔</div><div>Ordinary post number ${m.i}, with words.</div><div class="pic"></div>`;
+    return el;
+  }
+  for (const m of model) feed.append(m.node = draw(m));
+
+  // Which items are drawn, from the feed's own heights: never measured.
+  let fill = 0;
+  function layout() {
+    const top = scrollY - 2 * innerHeight;
+    let y = 0;
+    for (const m of model) {
+      const bottom = y + m.h;
+      if (!m.out && bottom < top) {
+        m.out = true; m.node.style.display = 'none'; fill += m.h;
+      } else if (m.out && bottom >= top) {
+        m.out = false; fill -= m.h;
+        const fresh = draw(m);
+        m.node.replaceWith(fresh);
+        m.node = fresh;
+      }
+      y = bottom;
+    }
+    filler.style.height = `${fill}px`;
+  }
+  addEventListener('scroll', layout, { passive: true });
+
+  // This page's filter, handed to the extension until it has taken it (and a few times
+  // more, so it replaces any filter the extension found here by itself first).
+  const FILTERS = [{ v: 1, site: location.hostname, label: 'Sponsored', edge: 'top', reach: 130, scope: 'item' }];
+  for (let i = 0; i < 40 && (i < 4 || !root.hasAttribute(`${A}-mode`)); i++) {
+    dispatchEvent(new CustomEvent('unsponsored-dev', { detail: JSON.stringify({ cmd: 'filters', list: FILTERS }) }));
+    await Harness.sleep(250);
+  }
+  if (!root.hasAttribute(`${A}-mode`)) { document.getElementById('result').textContent = 'steady: extension not here'; return; }
+  await Harness.sleep(1000);
+
+  // After each painted frame: did the middle of the screen move by other than the scroll?
+  // A post marked while on screen (scrolling up fast, before the reader got to it) goes
+  // where the user can see it: that is the ad going, not the page jumping, so such a
+  // frame is not judged.
+  const moved = [];
+  const known = new Set();
+  let a = null, aTop = 0, scrolled = 0, watching = true;
+  function after() {
+    const fresh = [...document.querySelectorAll(`[${A}]`)].filter((b) => !known.has(b));
+    fresh.forEach((b) => known.add(b));
+    const inSight = fresh.some((b) => { const r = b.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    if (a && a.isConnected && !inSight && !a.closest(`[${A}]`)) {
+      const off = a.getBoundingClientRect().top - aTop + scrolled;
+      if (Math.abs(off) > 2) {
+        // Which post it was in, and what above the screen is marked: for reading a failure.
+        const item = a.closest('.item');
+        const marks = [...document.querySelectorAll(`[${A}]`)].map((b) => `${b.querySelector('b')?.textContent}:${b.offsetHeight}@${Math.round(b.getBoundingClientRect().top)}`);
+        moved.push({ off: Math.round(off), scrollY: Math.round(scrollY), in: item?.querySelector('b')?.textContent, marks });
+      }
+    }
+    // Something in an ordinary post: inside a marked one, a caption may push it down.
+    a = [0.5, 0.3, 0.7].map((f) => document.elementFromPoint(innerWidth / 2, innerHeight * f)).find((el) => el && !el.closest(`[${A}]`)) || null;
+    aTop = a ? a.getBoundingClientRect().top : 0;
+    scrolled = 0;
+  }
+  (function frame() { if (watching) { setTimeout(after, 0); requestAnimationFrame(frame); } })();
+  // A scroll lands between frames, as a finger's does (the browser scrolls first, then
+  // the frame's scroll event lets the page react).
+  const betweenFrames = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  async function go(step, distance) {
+    for (let done = 0; done < Math.abs(distance); done += step) {
+      await betweenFrames();
+      const before = scrollY;
+      scrollBy(0, Math.sign(distance) * step);
+      scrolled += scrollY - before;          // the scroll asked for, before anything makes up for a change
+    }
+  }
+  // Twice: with the browser's own scroll anchoring, and without it, as on m.facebook.com
+  // in Firefox for Android, where it did not step in (2026-12-06) and the extension
+  // alone has to keep the screen still. Slowly, then fast, down and back up.
+  const runs = [];
+  for (const anchoring of [true, false]) {
+    root.style.overflowAnchor = anchoring ? '' : 'none';
+    const from = moved.length;
+    for (const step of [24, 90]) { await go(step, 9000); await go(step, -9600); }
+    runs.push(moved.length - from);
+  }
+  watching = false;
+  await Harness.sleep(300);
+
+  const stats = JSON.parse(root.dataset.unsponsoredStats || '{}');
+  const ok = moved.length === 0 && stats.ads >= 3;
+  const text = `steady: ${ok ? 'ok' : 'FAIL'} (${root.getAttribute(`${A}-mode`)}) · ads ${stats.ads} · kept still ${stats.kept} · moved ${runs[0]} with the browser's anchoring, ${runs[1]} without${moved.length ? ` (${moved.slice(0, 6).map((m) => m.off).join(', ')} px)` : ''}`;
+  document.getElementById('result').textContent = text;
+  await Harness.save('extension-virtual.json', { ok, runs, moved, stats });
+})();
+</script>
+</html>

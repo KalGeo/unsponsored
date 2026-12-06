@@ -43,8 +43,7 @@ const S = `/session/${session.sessionId}`;
 const run = (script, args = []) => wd('POST', `${S}/execute/sync`, { script, args });
 const go = (url) => wd('POST', `${S}/url`, { url });
 const dev = (detail) => run(`dispatchEvent(new CustomEvent('unsponsored-dev', { detail: arguments[0] }))`, [JSON.stringify(detail)]);
-// The made-up site is not a checked one, so removal is asked for there, as a user would.
-const mode = async (m, wait = 1500) => { await dev({ cmd: 'set', values: { mode: m, removeSites: ['localhost'] } }); await sleep(wait); };
+const mode = async (m, wait = 1500) => { await dev({ cmd: 'set', values: { mode: m } }); await sleep(wait); };
 // A picture of one element, at its own size.
 async function shot(selector, file) {
   const el = Object.values(await wd('POST', `${S}/element`, { using: 'css selector', value: selector }))[0];

@@ -15,7 +15,7 @@
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, discover: true, offSites: [], removeSites: [] };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true };
   const CAPTURE_GAP = 600;       // ms; the browser allows two captures a second
   const MUTATION_GAP = 2000;     // ms between looks triggered by page changes alone
   const SCROLL_SETTLE = 160;     // ms without scrolling before the eye looks
@@ -30,15 +30,15 @@
   let labels = [];               // the words to look for, as written
   let vocab = [];                // vocabulary words this site has no answer for yet
   let specs = [];                // what the eye should draw (templates.js)
-  let removes = false;           // may posts be taken out of this site, or only folded (filters.js, CHECKED_SITES)
   let active = false;
   let wired = false;
   let templates = null;
   let alive = true;
-  const stats = { ads: 0, reader: 0, eye: 0, both: 0, looks: 0, lookMs: 0, rejected: 0, unplaced: 0, passes: 0, error: '' };
+  const stats = { ads: 0, reader: 0, eye: 0, both: 0, looks: 0, lookMs: 0, rejected: 0, unplaced: 0, passes: 0, kept: 0, error: '' };
   const marked = new WeakMap();   // block -> Set of detectors that found it
   const markedList = new Set();   // the same blocks, listable, so marks can be taken back
   const spared = new WeakSet();   // blocks the user said are not ads
+  const counted = new WeakSet();  // blocks in the user's count of what was caught
   const styles = new Map();       // normalised label -> Map(signature -> how it is painted)
 
   const root = document.documentElement;
@@ -75,9 +75,12 @@
       marked.set(block, by);
       markedList.add(block);
       stats.ads++;
+      count(block, 1);
       log('ad', via, detail, block);
       // Measured now, while the block is still as the site drew it.
       if (U.blocks.beside(block)) block.setAttribute(`${A}-beside`, '');
+      if (hasShadow(block)) block.setAttribute(`${A}-shadow`, '');
+      keeper.observe(block);
     }
     if (by.has(via)) return;
     by.add(via);
@@ -91,11 +94,149 @@
     block.setAttribute(`${A}-state`, filter.state || 'confirmed');
   }
 
+  // A block with a shadow root draws an inside of its own, which the page's styles cannot
+  // hide; its bar is laid over it instead (content.css). Reddit's posts are such blocks.
+  // Firefox and Chrome each have their own way to see a closed one.
+  function hasShadow(el) {
+    try {
+      return !!(el.shadowRoot || el.openOrClosedShadowRoot || globalThis.chrome?.dom?.openOrClosedShadowRoot?.(el));
+    } catch { return false; }
+  }
+
   function unmark(block) {
-    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-open', '-beside']) block.removeAttribute(A + name);
+    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-open', '-beside', '-shadow']) block.removeAttribute(A + name);
     marked.delete(block);
     markedList.delete(block);
+    keeper.unobserve(block);
   }
+
+  // Marks what a pass placed. A block marked above the top of the screen changes size
+  // (removed, folded, or outlined with a caption) and would move everything below it,
+  // so then the screen is kept still.
+  function markAll(placed, via) {
+    const above = altering() && placed.some(([p]) => !marked.has(p.block) && p.block.getBoundingClientRect().top < 0);
+    if (above) hold(placed.map(([p]) => p.block));
+    for (const [p, detail] of placed) mark(p, via, detail);
+    if (above) keep();
+  }
+
+  // ---- keeping the screen still -------------------------------------------
+  // A removed post is a pixel high (a folded one, a bar; an outlined one has a caption
+  // on top), but a feed that draws only the posts near the screen may still count it at
+  // the height it had. m.facebook.com swaps a post that has scrolled far up for a
+  // spacer as high as it laid the post out, or draws the post afresh at full height, so
+  // for each removed post scrolled past, the page above the screen grew by a whole post
+  // and the screen jumped (Firefox for Android, 2026-12-06; the browser's own scroll
+  // anchoring did not step in there).
+  //
+  // So a note is kept of where something on screen is, and when a marked block changes
+  // size it is put back there before the browser paints. The note is taken as each
+  // scroll begins, before the page reacts to it, and is never taken while a marked
+  // block has changed and the observer has not said so yet: then it would already
+  // include the jump. Where the browser keeps the page still itself, nothing on screen
+  // has moved and nothing is done. A post the user opens grows where they tapped,
+  // which is theirs to see, so an open block is left out.
+
+  let held = null;                // { el, top, sy }: something on screen, where it was, and the scroll then
+  const heights = new WeakMap();  // marked block -> its height (border box) when the observer last reported it
+
+  // Does the mode draw a marked block other than the site did? (content.css)
+  const altering = () => S.mode !== 'off';
+
+  // Is this block drawn other than the site drew it right now: removed, folded to a
+  // bar, or outlined? (Not once the user has opened it.)
+  function altered(block) {
+    return altering() && block.getAttribute(A) === 'ad' && !block.hasAttribute(`${A}-open`);
+  }
+
+  // Has a marked block changed size since the observer last reported it?
+  function changing() {
+    for (const block of markedList) {
+      const was = heights.get(block);
+      if (was !== undefined && altered(block) && block.offsetHeight !== was) return true;
+    }
+    return false;
+  }
+
+  // Takes the note, on something in none of the marked blocks, nor in the blocks about
+  // to be marked: what is in those changes size with them.
+  function hold(toMark = []) {
+    if (changing()) return;
+    held = null;
+    for (const f of [0.5, 0.25, 0.75, 0.9]) {
+      const el = document.elementFromPoint(innerWidth / 2, innerHeight * f);
+      if (el && el !== root && el !== document.body && !el.closest(`[${A}="ad"]`) && !toMark.some((b) => b.contains(el))) {
+        held = { el, top: el.getBoundingClientRect().top, sy: scrollY };
+        return;
+      }
+    }
+  }
+
+  // The note may be a frame old, and the page may have been scrolled since, by the user
+  // or by the browser's own anchoring making up for the change. Which of the two cannot
+  // be told apart, so it is taken to be whichever leaves the user less to have scrolled.
+  // Only the change in the page is undone: the user's own scroll stays.
+  function keep() {
+    const h = held;
+    if (h && h.el.isConnected) {
+      const r = h.el.getBoundingClientRect();
+      const scrolled = scrollY - h.sy;
+      const shift = r.top - h.top + scrolled;      // how much the page above it grew (or shrank)
+      const anchored = Math.abs(scrolled - shift) < Math.abs(scrolled);
+      if ((r.width || r.height) && Math.abs(shift) >= 2 && !anchored) {
+        scrollBy({ top: shift, behavior: 'instant' });
+        stats.kept++;
+        log('kept the screen still', Math.round(shift));
+      }
+    }
+    hold();
+  }
+
+  const keeper = new ResizeObserver((entries) => {
+    let moved = false;
+    for (const { target } of entries) {
+      const h = target.offsetHeight, was = heights.get(target);
+      heights.set(target, h);
+      if (was !== undefined && was !== h && altered(target)) moved = true;
+    }
+    if (moved) keep();
+  });
+
+  // ---- the user's count ---------------------------------------------------
+  // How many sponsored posts were caught on each site, kept by the service worker and
+  // shown in the popup. A post counts once per page load; one the user says is not an
+  // ad is taken off again.
+
+  let unsent = 0;                 // counted here, not yet told to the service worker
+  let countTimer = 0;
+  // What each counted post says. A feed may draw a post afresh as a new node
+  // (m.facebook.com does, while scrolling); the same words are the same post.
+  const countedText = new Set();
+
+  function count(block, n) {
+    if (counted.has(block) === n > 0) return;
+    const text = block.textContent.replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (n > 0) {
+      counted.add(block);
+      if (text && countedText.has(text)) return;
+      countedText.add(text);
+    } else {
+      counted.delete(block);
+      countedText.delete(text);
+    }
+    unsent += n;
+    countTimer ||= setTimeout(sendCount, 1500);
+  }
+
+  function sendCount() {
+    clearTimeout(countTimer);
+    countTimer = 0;
+    if (!unsent || !alive) return;
+    const n = unsent;
+    unsent = 0;
+    send({ type: 'caught', host: location.hostname, n }).catch(() => {});
+  }
+  addEventListener('pagehide', sendCount);
 
   // ---- what a found filter matches ----------------------------------------
   // Reported to the service worker, which decides whether the filter stays
@@ -169,8 +310,9 @@
       const onScreen = hit.rect.top >= 0 && hit.rect.bottom <= innerHeight;
       if (onScreen && !marked.has(p.block) && (tries.get(p.block) || 0) < EYE_TRIES) awaited.push(p.block);
     }
-    for (const [p, detail] of placed) mark(p, 'reader', detail);
+    markAll(placed, 'reader');
     if (awaited.length) scheduleLook(150);
+    if (altering() && markedList.size) hold();
     publish();
   }
 
@@ -223,7 +365,7 @@
     const asked = awaited;
     try {
       ensureTemplates(templates ? templates.scale : devicePixelRatio);
-      const ask = () => send({ type: 'look', key: templates.key, vw: innerWidth, templates: templates.sent ? undefined : templates.list });
+      const ask = () => send({ type: 'look', key: templates.key, vw: innerWidth, dpr: devicePixelRatio, templates: templates.sent ? undefined : templates.list });
       let res = await ask();
       if (res && res.needTemplates) { templates.sent = false; res = await ask(); }
       if (!res) { stats.error = 'eye: no reply from the service worker'; return; }
@@ -262,7 +404,7 @@
         note(p.filter, p.block, 'hits');
         placed.push([p, `${h.word} ${h.size}px/${h.weight} ${h.score.toFixed(2)}`]);
       }
-      for (const [p, detail] of placed) mark(p, 'eye', detail);
+      markAll(placed, 'eye');
       // A label on probation that was on screen and still was not seen: count the miss.
       for (const b of asked) if (!marked.has(b)) tries.set(b, (tries.get(b) || 0) + 1);
     } catch (e) {
@@ -328,18 +470,83 @@
     }, { passive: true, capture: true });
   }
 
+  // ---- Facebook's "Open app" banner ----------------------------------------
+  // m.facebook.com keeps a bar at the bottom of the screen that asks to open the app
+  // (Firefox for Android, 2026-12-06). The owner asked for it to go, by default, with a
+  // switch in the popup and the settings page. The site gives the bar a component id of
+  // its own, data-comp-id="22222", the same after a reload and in English, Greek,
+  // Arabic, Japanese and Hindi (checked 2026-12-06), while the page's other components
+  // are numbered 5, 6, 7...; that finds it in any language. In case the id
+  // changes, it is also found by where it sits and what it says: fixed to the bottom of
+  // the screen, a few lines high, saying little more than one of those two. Not by its
+  // width: held sideways, the page kept it as wide as the upright screen. It goes with
+  // the rest of the extension when it is off on the site.
+
+  const ON_FACEBOOK = /(^|\.)facebook\.com$/.test(location.hostname);
+  const APP_BAR = '.fixed-container.bottom[data-comp-id="22222"]';
+  const OPEN_APP = /\bopen app\b|άνοιγμα εφαρμογής/i;
+  let bannerTimer = 0;
+
+  function scheduleBanner() {
+    if (ON_FACEBOOK && !bannerTimer) bannerTimer = setTimeout(appBanner, 300);
+  }
+  addEventListener('resize', scheduleBanner, { passive: true });   // turned sideways or back
+
+  function appBanner() {
+    clearTimeout(bannerTimer);
+    bannerTimer = 0;
+    const hide = active && S.hideAppBanner;
+    if (!hide) {
+      for (const el of document.querySelectorAll(`[${A}-banner]`)) el.removeAttribute(`${A}-banner`);
+      return;
+    }
+    for (const el of document.querySelectorAll(APP_BAR)) el.setAttribute(`${A}-banner`, '');
+    // The innermost fixed element at the bottom of the screen is the bar, or there is none
+    // there. Looked for at a few places along the bottom.
+    for (const f of [0.5, 0.2, 0.8]) {
+      for (const el of document.elementsFromPoint(innerWidth * f, innerHeight - 4)) {
+        if (getComputedStyle(el).position !== 'fixed') continue;
+        const r = el.getBoundingClientRect(), text = el.textContent.trim();
+        if (r.bottom >= innerHeight - 2 && r.height <= 160 && text.length <= 60 && OPEN_APP.test(text)) {
+          el.setAttribute(`${A}-banner`, '');
+        }
+        break;
+      }
+    }
+  }
+
+  // The messages tab of m.facebook.com shows "Get Messenger" in the page, without leaving
+  // it. On a phone with the switch on, it goes to Messenger in the browser instead
+  // (background.js makes that page work there). Found by the site's own key for its
+  // counter, "messages.jewel...", the same in English, Greek, Arabic, Japanese and Hindi;
+  // its label ("messages, 1 new, 3 of 6") stayed in English in all of them, and is the
+  // fallback.
+  const isMessagesTab = (tab) => !!tab.querySelector('[data-hidden-ref-key^="messages.jewel"], [data-markup-text-ref-key^="messages.jewel"]')
+    || /^\W*messages\b/i.test(tab.getAttribute('aria-label') || '');   // Arabic puts a direction mark first
+  if (ON_FACEBOOK && location.hostname === 'm.facebook.com' && /Android/.test(navigator.userAgent)) {
+    addEventListener('click', (e) => {
+      const tab = e.target instanceof Element && e.target.closest('[role="tab"]');
+      if (!tab || !active || !S.messengerInBrowser || !isMessagesTab(tab)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.assign('https://www.facebook.com/messages/');
+    }, true);
+  }
+
   // ---- wiring ------------------------------------------------------------
 
   // What the chosen mode comes to on this site: "Removed" is a bar where removing has
   // not been checked and the user has not asked for it.
-  const shownMode = () => (S.mode === 'hide' && !removes ? 'collapse' : S.mode);
 
   // Is this marked block shown as a bar right now? (Mirrors content.css.)
   function isBar(block) {
     if (block.hasAttribute(`${A}-open`)) return false;
-    const mode = shownMode();
+    const mode = S.mode;
     return mode === 'collapse' || (mode === 'hide' && block.getAttribute(`${A}-state`) === 'probation');
   }
+
+  const MARK_SEL = `[${A}="ad"]`;
+  const holdsMark = (n) => n.nodeType === 1 && (n.matches(MARK_SEL) || !!n.querySelector(MARK_SEL));
 
   // Listeners and the observer are installed the first time this site has a filter.
   function wire() {
@@ -348,7 +555,9 @@
 
     addEventListener('scroll', () => {
       lastScroll = performance.now();
+      if (altering() && markedList.size) hold();   // before the page reacts to the scroll
       scheduleRead();
+      scheduleBanner();
       scheduleLook(SCROLL_SETTLE);
     }, { passive: true, capture: true });
 
@@ -356,9 +565,17 @@
     document.addEventListener('visibilitychange', () => scheduleLook(300));
     addEventListener('pagehide', flush);
 
-    new MutationObserver(() => {
+    new MutationObserver((records) => {
       if (!active) return;
-      scheduleRead();
+      // A feed that draws a post afresh drops the mark with the old node: then the new
+      // one is read at once, so it is marked before it is painted.
+      if (records.some((r) => r.removedNodes.length && [...r.removedNodes].some(holdsMark))) {
+        clearTimeout(readTimer);
+        read();
+      } else {
+        scheduleRead();
+      }
+      scheduleBanner();
       const now = performance.now();
       if (now - lastMutationLook > MUTATION_GAP) {
         lastMutationLook = now;
@@ -376,6 +593,7 @@
       if (e.clientX >= t.getBoundingClientRect().right - NOT_AD_ZONE) {
         const id = t.getAttribute(`${A}-filter`);
         spared.add(t);
+        count(t, -1);
         unmark(t);
         send({ type: 'wrong', id }).catch(() => {});
       } else {
@@ -405,7 +623,6 @@
     if (list.length) list.push(...extraFilters(new Set(list.map((f) => f.key))));
 
     filters = list;
-    removes = !!(res && res.removes);
     vocab = (res && res.vocab) || [];
     byKey = new Map();
     for (const f of list) byKey.set(f.key, [...(byKey.get(f.key) || []), f]);
@@ -423,14 +640,16 @@
     const was = active;
     active = list.length > 0;
     if (active) {
-      root.setAttribute(`${A}-mode`, shownMode());
+      root.setAttribute(`${A}-mode`, S.mode);
       wire();
       scheduleRead();
       scheduleLook(300);
+      if (ON_FACEBOOK) for (const delay of [0, 1500, 5000]) setTimeout(appBanner, delay);
       if (!was) log('ready', S.mode, labels);
     } else if (was) {
       root.removeAttribute(`${A}-mode`);
     }
+    if (ON_FACEBOOK && !active) appBanner();
     if (vocab.length) {
       // A word the site still has no answer for may be reported again (it was forgotten, or refused).
       for (const v of vocab) reported.delete(keyOf(v));
@@ -472,7 +691,7 @@
     else if (d.cmd === 'state') {
       // What the extension knows about this site, written where the page can read it.
       const known = await send({ type: 'dev-state', host: location.hostname }).catch(() => null);
-      root.dataset.unsponsoredDev = JSON.stringify({ ...known, page: { ...stats, active, wired, discoveryWired, vocab: vocab.length, labels, mode: S.mode, shown: shownMode() } });
+      root.dataset.unsponsoredDev = JSON.stringify({ ...known, page: { ...stats, active, wired, discoveryWired, vocab: vocab.length, labels, mode: S.mode, shown: S.mode } });
     }
   });
 
