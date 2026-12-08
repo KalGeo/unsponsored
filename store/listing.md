@@ -205,4 +205,7 @@ purposes, or used for credit).
   first on 2026-12-08. 1.0.5 hides the bar alone (docs/DESIGN.md). Nothing
   else changed. Firefox Add-ons only: the bug is on Facebook's mobile site, which
   a Chrome extension never sees (Chrome for Android takes none), so the Chrome
-  Web Store keeps 1.0.4 until the next version.
+  Web Store keeps 1.0.4 until the next version. Submitted to Firefox Add-ons
+  on 2026-12-08 (Firefox and Firefox for Android), validated with no errors or
+  warnings, with the source archive, release notes and notes to reviewers;
+  awaiting review.
