@@ -457,6 +457,24 @@ short text is one of those two. Not by width: held sideways, the page kept the
 bar as wide as the upright screen. It stops with the rest of the extension when
 the site is switched off.
 
+*Fix (2026-12-08, 1.0.5): 22222 is any container fixed to the bottom, not the
+banner's.* With 1.0.4 the owner tapped a post's "..." and got only the grey
+shade: the menu (Save post, Report post...) is a bottom sheet in the same kind
+of container, inside a `role="dialog"`, so it was hidden too. Looking on the
+owner's phone found one more: the comment box under a post on its own page
+(`story.php`) is one as well, so no comment could be written there. What sets
+the bar apart: one button, nothing to type in, a few words (8 characters in
+English), 67px high by the height the page writes in `data-actual-height`
+(its own box is empty once hidden), and no dialog around it. The menu had 6
+buttons and 338px; the comment box 6 buttons and 5 places to type. On the
+feed, notifications, friends, groups, Marketplace and an item there, a
+profile, a Page and search, the bar was the only bottom container (bookmarks
+and a Marketplace category had an empty one). The number of the bar's button
+(`data-action-id`) changes at every load, so it cannot be used. Each check
+asks again of every such container, so one the page fills with something else
+is shown again. Checked on the owner's phone: the bar hidden on all those
+pages, the post menu and the comment box shown.
+
 *Decision (owner, 2026-12-06): Messenger in the browser, on a phone.* On
 m.facebook.com the messages tab offers only "Get Messenger", and
 facebook.com/messages tells a phone "This browser isn't supported". With

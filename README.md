@@ -57,9 +57,12 @@ Unsponsored marked them.
    computer. Both switches, *Hide the "Open app" banner* and *Open Messenger
    in the browser*, are on by default; they are in the add-on's settings (the
    gear beside Unsponsored in the menu, then **Settings**) and in the popup's
-   *This site* box on Facebook, on a phone only. The bar and the messages tab
-   are found by the site's own ids for them, which do not change with the
-   language (checked in English, Greek, Arabic, Japanese and Hindi). A change made in the
+   *This site* box on Facebook, on a phone only. The bar is found by its
+   shape (a container fixed to the bottom with one button, a few words and
+   nothing to type in, outside any menu), the messages tab by the site's own
+   id for it; neither depends on the language (checked in English, Greek,
+   Arabic, Japanese and Hindi). With 1.0.4 the menu under a post's "..." and
+   the comment box on a post's page were hidden with the bar; fixed in 1.0.5. A change made in the
    settings reaches the Facebook tab when it is in front again (Firefox pauses
    tabs behind). Chrome for Android takes no extensions at all.
 

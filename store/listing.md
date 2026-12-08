@@ -36,8 +36,9 @@ since 1.0.3 has none of the phone features). The same as above with a part for
 the phone, the GitHub address, and "no tracking" for "no statistics": since
 1.0.4 the popup counts the posts caught, which stays on the device, and "no
 statistics" would read as if it did not. On the Chrome Web Store the owner
-made the same change on 2026-12-06 as a draft; it could not be submitted
-while 1.0.4 was in review, and can be now that 1.0.4 is published there.
+made the same change on 2026-12-06 as a draft, submitted it once 1.0.4 was
+published there, and it was live by 2026-12-07 (the store page says "no
+tracking").
 
 > Your ad blocker stops banners and video ads. Sponsored posts in a feed still
 > get through, because they arrive the same way your friends' posts do.
@@ -194,5 +195,14 @@ purposes, or used for credit).
   permissions as 1.0.3 (the two webRequest permissions are left out).
   Published the same day: the store page reads Version 1.0.4, Updated
   December 6, 2026, and Chrome's update service answers version 1.0.4 (still
-  not on the Enhanced Safe Browsing allowlist). Its description still says
-  "no statistics" until the owner submits the draft.
+  not on the Enhanced Safe Browsing allowlist). Its description says "no
+  tracking" since 2026-12-07. Firefox Add-ons published 1.0.4 on 2026-12-07
+  (18:53 UTC), for Firefox 140+ and Firefox for Android 142+; the reviewers
+  asked nothing.
+- 1.0.5: on a phone, 1.0.4 hid every container Facebook fixes to the bottom of
+  the screen with the "Open app" bar, among them the menu a post's "..." opens
+  (Save post...) and the comment box on a post's page; the owner found the
+  first on 2026-12-08. 1.0.5 hides the bar alone (docs/DESIGN.md). Nothing
+  else changed. Firefox Add-ons only: the bug is on Facebook's mobile site, which
+  a Chrome extension never sees (Chrome for Android takes none), so the Chrome
+  Web Store keeps 1.0.4 until the next version.

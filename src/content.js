@@ -473,18 +473,33 @@
   // ---- Facebook's "Open app" banner ----------------------------------------
   // m.facebook.com keeps a bar at the bottom of the screen that asks to open the app
   // (Firefox for Android, 2026-12-06). The owner asked for it to go, by default, with a
-  // switch in the popup and the settings page. The site gives the bar a component id of
-  // its own, data-comp-id="22222", the same after a reload and in English, Greek,
-  // Arabic, Japanese and Hindi (checked 2026-12-06), while the page's other components
-  // are numbered 5, 6, 7...; that finds it in any language. In case the id
-  // changes, it is also found by where it sits and what it says: fixed to the bottom of
-  // the screen, a few lines high, saying little more than one of those two. Not by its
-  // width: held sideways, the page kept it as wide as the upright screen. It goes with
-  // the rest of the extension when it is off on the site.
+  // switch in the popup and the settings page. The bar is a container fixed to the
+  // bottom with data-comp-id="22222", the same after a reload and in English, Greek,
+  // Arabic, Japanese and Hindi (checked 2026-12-06). That id is not the bar's own,
+  // though, but any container fixed to the bottom (found 2026-12-08, after 1.0.4 hid
+  // them all): the menu a post's "..." opens (Save post, Report post...) is one too,
+  // inside a role="dialog", 338 px high with 6 buttons; so is the comment box under a
+  // post on its own page, with 6 buttons and 5 places to type. The bar is the one with
+  // a single button, nothing to type in, a few words and a bar's height (67 px), outside
+  // any dialog. On the feed, notifications, friends, groups, Marketplace and an item
+  // there, a profile, a Page and search, it was the only container like that
+  // (2026-12-08). The numbers of its button (data-action-id) change at every load.
+  // In case the id changes, the bar is also found by where it sits and what it says:
+  // fixed to the bottom of the screen, a few lines high, saying little more than one of
+  // the two phrases below. Not by its width: held sideways, the page kept it as wide as
+  // the upright screen. It goes with the rest of the extension when it is off on the site.
 
   const ON_FACEBOOK = /(^|\.)facebook\.com$/.test(location.hostname);
-  const APP_BAR = '.fixed-container.bottom[data-comp-id="22222"]';
+  const BOTTOM = '.fixed-container.bottom[data-comp-id="22222"]';
   const OPEN_APP = /\bopen app\b|άνοιγμα εφαρμογής/i;
+  const isAppBar = (el) => {
+    if (el.closest('[role="dialog"]') || el.querySelector('input, textarea, [contenteditable], [role="textbox"]')) return false;
+    if (el.querySelectorAll('[role="button"], button, a[href]').length !== 1) return false;
+    // Its own height, which the page writes down: the box is empty once hidden.
+    const height = parseFloat(el.dataset.actualHeight || el.style.height);
+    const text = el.textContent.trim();
+    return !(height > 120) && text.length <= 40 && /\p{L}/u.test(text);
+  };
   let bannerTimer = 0;
 
   function scheduleBanner() {
@@ -500,14 +515,15 @@
       for (const el of document.querySelectorAll(`[${A}-banner]`)) el.removeAttribute(`${A}-banner`);
       return;
     }
-    for (const el of document.querySelectorAll(APP_BAR)) el.setAttribute(`${A}-banner`, '');
+    // Asked again each time: the page may put something else in a container it had.
+    for (const el of document.querySelectorAll(BOTTOM)) el.toggleAttribute(`${A}-banner`, isAppBar(el));
     // The innermost fixed element at the bottom of the screen is the bar, or there is none
     // there. Looked for at a few places along the bottom.
     for (const f of [0.5, 0.2, 0.8]) {
       for (const el of document.elementsFromPoint(innerWidth * f, innerHeight - 4)) {
         if (getComputedStyle(el).position !== 'fixed') continue;
         const r = el.getBoundingClientRect(), text = el.textContent.trim();
-        if (r.bottom >= innerHeight - 2 && r.height <= 160 && text.length <= 60 && OPEN_APP.test(text)) {
+        if (r.bottom >= innerHeight - 2 && r.height <= 160 && text.length <= 60 && OPEN_APP.test(text) && !el.closest('[role="dialog"]')) {
           el.setAttribute(`${A}-banner`, '');
         }
         break;
