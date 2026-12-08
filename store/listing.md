@@ -31,8 +31,9 @@ it says so.
 > • Not affiliated with Facebook or Meta.
 
 **Description on Firefox Add-ons, from 1.0.4** (approved by the owner on
-2026-12-06; to go on the listing once 1.0.4 is published there, not before,
-since 1.0.3 has none of the phone features). The same as above with a part for
+2026-12-06; on the listing since 2026-12-08, after 1.0.4 was published there).
+On the form the bullets are written "- ", and the phone list needs an empty
+line before and after it, or Firefox Add-ons shows the dashes as text. The same as above with a part for
 the phone, the GitHub address, and "no tracking" for "no statistics": since
 1.0.4 the popup counts the posts caught, which stays on the device, and "no
 statistics" would read as if it did not. On the Chrome Web Store the owner
@@ -189,8 +190,8 @@ purposes, or used for credit).
   warnings, the source archive attached, and release notes and notes to
   reviewers explaining the two new permissions (`webRequest`,
   `webRequestBlocking`); awaiting review. The listing's description does not
-  yet mention the phone features; the new one is above, for when 1.0.4 is
-  published. Chrome Web Store: submitted for review by
+  yet mention the phone features; the new one above went on it on
+  2026-12-08. Chrome Web Store: submitted for review by
   the owner on 2026-12-06, the same day; the Chrome package has the same
   permissions as 1.0.3 (the two webRequest permissions are left out).
   Published the same day: the store page reads Version 1.0.4, Updated
