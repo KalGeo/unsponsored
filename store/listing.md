@@ -60,7 +60,9 @@ tracking").
 > • Opens your Facebook messages right in Firefox, instead of asking you to
 > install Messenger. For the messages page only, it tells Facebook that you
 > are on a computer.
-> Both are switches in the add-on's settings, on by default.
+> • Facebook added to your home screen opens in a Firefox tab, not in a
+> window of its own.
+> The last three are switches in the add-on's settings, on by default.
 >
 > • Nothing leaves your browser. No account, no server, no tracking.
 > • Open source (GPL-3.0): https://github.com/KalGeo/unsponsored
@@ -72,6 +74,10 @@ looking could make people think something watches their pages; the privacy
 policy and the stores' data forms still say plainly that it takes screenshots.
 On Firefox Add-ons it changed on 2026-12-09, when 1.0.6 was submitted; the
 Chrome listing changes with the owner's 1.0.6 upload.
+
+**From 1.0.7, Firefox Add-ons only** (owner, 2026-12-09): the phone part
+gained the home-screen line, and "Both are switches" became "The last three
+are switches". On the listing since 2026-12-09, the day 1.0.7 was submitted.
 
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
@@ -240,5 +246,5 @@ purposes, or used for credit).
   1.0.6. No new permissions (it uses the `webRequest` ones from 1.0.4).
   Submitted to Firefox Add-ons on 2026-12-09 (Firefox and Firefox for
   Android), no errors or warnings, with the source archive, release notes and
-  notes to reviewers; awaiting review. The description's phone part still
-  names two switches; a line for the home-screen icon waits for the owner.
+  notes to reviewers; awaiting review. The description's line for the
+  home-screen icon went on the listing the same day.
