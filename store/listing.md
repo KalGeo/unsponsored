@@ -225,7 +225,16 @@ purposes, or used for credit).
   few pixels off and was kept as it was). For both stores, with the
   description's "finds that word". Firefox Add-ons: submitted on 2026-12-09
   (Firefox and Firefox for Android), no errors or warnings, with the source
-  archive; awaiting review. Its screenshot 3 is to be replaced once 1.0.6 is
-  published there, so that the listing does not show a popup its version
-  lacks. Chrome Web Store: uploaded by the owner on 2026-12-09 with the new
-  description sentence and screenshot 3; in review.
+  archive; published the same day. Screenshot 3 on the
+  listing was replaced with the new one once 1.0.6 was public, same caption,
+  so that the listing never showed a popup its version lacked. Chrome Web
+  Store: uploaded by the owner on 2026-12-09 with the new description sentence
+  and screenshot 3; approved the same day, says the owner (that afternoon the
+  store page and Chrome's update service still showed 1.0.4).
+- 1.0.7: on a phone, Facebook added to the home screen opens in a Firefox tab
+  (the add-on blocks Facebook's web-app manifest, so Firefox offers a plain
+  shortcut, not an app of its own), and leaving Facebook's messages for
+  anything else goes back to the mobile site (docs/DESIGN.md). A third switch
+  on the phone, "Home-screen icon opens in Firefox". Firefox Add-ons only, as
+  with 1.0.5: nothing changes on a computer, so the Chrome Web Store keeps
+  1.0.6. No new permissions (it uses the `webRequest` ones from 1.0.4).
