@@ -84,7 +84,8 @@ are switches". On the listing since 2026-12-09, the day 1.0.7 was submitted.
 
 **From 1.0.8, Firefox Add-ons only** (owner, 2026-12-09): two lines more in
 the phone part, for selecting text and for the bar under reels, and "The last
-five are switches".
+five are switches". On the listing since 2026-12-09, the day 1.0.8 was
+submitted.
 
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
@@ -262,4 +263,10 @@ purposes, or used for credit).
   forth (docs/DESIGN.md). Two more switches on the phone, "Select and copy
   text" and "A bar under reels". The owner tried both on their phone before
   the release. Firefox Add-ons only: nothing changes on a computer, so the
-  Chrome Web Store keeps 1.0.6. No new permissions.
+  Chrome Web Store keeps 1.0.6. No new permissions. Submitted to Firefox
+  Add-ons on 2026-12-09 (Firefox and Firefox for Android) with the source
+  archive, release notes and notes to reviewers; awaiting review. The first
+  upload got one warning from the validator, "Unsafe assignment to innerHTML"
+  (the reel bar's own fixed markup); it was not submitted, the bar was rebuilt
+  from elements (commit 2510727), and the second upload had no errors or
+  warnings.
