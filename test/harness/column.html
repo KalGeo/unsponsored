@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Unsponsored harness — column</title>
+<!--
+  A post's own page, laid out the way Reddit lays one out (2026-12-09):
+    - a column holding the post, an ad, and the comments; the post is drawn 8px
+      wider than the column on both sides, so only its centre lines up
+    - more ads among the comments, so the comments, a list of their own, are one
+      entry of the column, beside the post and the first ad
+    - a side column with a list of related posts, one of them an ad, between other
+      boxes as wide as the list
+  The label is "Ad", plain text, at the TOP of each ad, after the advertiser's name.
+  The ads are shadow hosts that place their parts through slots, as Reddit's are.
+  The word also stands where it must not count: at the start of a name, inside a
+  sentence, and inside a picture.
+
+  What fails on code that did not know this layout: the first ad has one neighbour
+  with its left edge (the comments) and one with its centre (the post); the related
+  posts and the comments are entries of columns taller than their own lists, so the
+  entry chosen first is the whole list, with the label far from its top.
+-->
+<style>
+  html { background: #fff; }
+  body { margin: 0; font-family: Arial, "Liberation Sans", sans-serif; font-size: 14px; line-height: 20px; color: #0f1a1c; }
+  header { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #fff; border-bottom: 1px solid #ddd; z-index: 4; display: flex; align-items: center; padding: 0 20px; }
+  .page { display: grid; grid-template-columns: 220px minmax(0, 720px) 316px; gap: 24px; padding: 64px 24px 0; }
+  nav { border-right: 1px solid #ddd; }
+  .post { display: block; margin: 8px -8px; padding: 8px; border-radius: 16px; }
+  .post canvas { display: block; width: 100%; height: 420px; border-radius: 12px; }
+  .credit { display: flex; align-items: center; gap: 6px; height: 32px; font-size: 12px; line-height: 16px; }
+  .credit .av { width: 28px; height: 28px; border-radius: 50%; background: #c9d7de; flex: none; }
+  .weak { color: #5c6c74; }
+  .post h1 { font-size: 22px; line-height: 28px; margin: 6px 0 10px; }
+  .post p { margin: 0 0 10px; }
+  .actions { height: 32px; font-size: 12px; color: #5c6c74; }
+  .ad { display: block; position: relative; }
+  .ad .overlay { position: absolute; inset: 0; display: block; }
+  .ad .who { display: flex; align-items: center; gap: 6px; height: 32px; font-size: 12px; line-height: 16px; }
+  .ad .who a { color: #333d42; text-decoration: none; display: flex; align-items: center; gap: 6px; }
+  .ad .who .logo { width: 32px; height: 32px; border-radius: 50%; background: #d33; flex: none; }
+  .ad .fmt { display: flex; align-items: flex-start; margin: 12px 0 16px; }
+  .ad .fmt .text { flex: 1; }
+  .ad .fmt .cta { display: inline-block; margin-top: 12px; border: 1px solid #ccc; border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: bold; }
+  .ad .fmt canvas { width: 144px; height: 144px; border-radius: 8px; margin-left: 16px; }
+  .comments { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+  .comment .credit { height: 24px; }
+  .comment p { margin: 2px 0 0 34px; }
+  .comment .actions { margin-left: 34px; }
+  .contents { display: contents; }
+  .side .box { background: #f6f8f9; border-radius: 16px; margin-bottom: 16px; }
+  .side ul { list-style: none; margin: 0 0 16px; padding: 0; }
+  .side li { border-bottom: 1px solid #e5ebee; padding: 8px 0; }
+  .side li .row { display: flex; gap: 12px; }
+  .side li .row .t { flex: 1; }
+  .side li canvas { width: 82px; height: 82px; border-radius: 8px; flex: none; }
+  .side li .foot { height: 24px; font-size: 12px; color: #5c6c74; }
+  #result { position: fixed; left: 8px; bottom: 8px; padding: 4px 8px; font: 11px/1.4 monospace; background: #ffe; color: #333; border: 1px solid #cc9; max-width: 300px; z-index: 5; }
+</style>
+
+<header><strong>community</strong></header>
+<div class="page">
+  <nav></nav>
+  <main id="column">
+    <div class="post">
+      <div class="credit"><span class="av"></span><b>r/films</b><span class="weak">· 4y ago</span></div>
+      <h1>Suggest me some great surrealist films for a marathon</h1>
+      <p>I picked a few already. What else should go on the list? Live action, animation, short films: everything is welcome.</p>
+      <canvas width="720" height="420"></canvas>
+      <div class="actions">⇧ 18 ⇩ · 20 comments · Share</div>
+    </div>
+  </main>
+  <aside class="side" id="side"></aside>
+</div>
+<div id="result">running…</div>
+
+<script src="/src/blocks.js"></script>
+<script src="/src/reader.js"></script>
+<script src="/src/templates.js"></script>
+<script src="/test/harness/common.js"></script>
+<script>
+customElements.define('x-ad', class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' }).innerHTML =
+      '<slot name="link"></slot><div style="position:relative"><slot name="credit"></slot></div><slot name="content"></slot>';
+  }
+});
+
+(async () => {
+  const { picture, rectOf } = Harness;
+  const truth = [];
+  let seed = 3;
+
+  function ad(name, title) {
+    const el = document.createElement('x-ad');
+    el.className = 'ad';
+    el.innerHTML = `<span class="overlay" slot="link"></span>
+      <div slot="credit" class="who"><a href="#"><span class="logo"></span><span></span></a><span class="weak">•</span><a href="#"><span class="weak lab">Ad</span></a></div>
+      <div slot="content" class="fmt"><div class="text"><div class="title"></div><span class="cta">Learn More</span></div><canvas width="144" height="144"></canvas></div>`;
+    el.querySelector('.who a span:last-child').textContent = name;
+    el.querySelector('.title').textContent = title;
+    picture(el.querySelector('canvas'), seed++, 'Ad');
+    truth.push({ el: el.querySelector('.lab'), word: 'Ad', block: el });
+    return el;
+  }
+
+  const column = document.getElementById('column');
+  picture(column.querySelector('.post canvas'), seed++, 'Ad');
+  column.append(ad('AdobeDocumentCloud', 'Edit, sign and share PDFs from anywhere.'));
+  const comments = document.createElement('section');
+  comments.className = 'comments';
+  const said = ['Mulholland Drive', 'The discreet charm of the bourgeoisie', 'Holy Mountain, El Topo and Santa Sangre',
+    'Mandy', 'Enter the Void', 'Barton Fink and Daisies', 'Ad astra per aspera: Last Year at Marienbad', 'Mind Game',
+    'Synecdoche, New York', 'Saint Maud', 'Persona', 'House (1977)', 'Jacob’s Ladder', 'Fantastic Planet'];
+  said.forEach((text, i) => {
+    const c = document.createElement('div');
+    c.className = 'comment';
+    c.innerHTML = `<div class="credit"><span class="av"></span><b>user${i}</b><span class="weak">· 4y ago</span></div><p></p><div class="actions">⇧ ${12 - i} ⇩ Reply · Share</div>`;
+    c.querySelector('p').textContent = text;
+    comments.append(c);
+    if (i === 8) {
+      const wrap = document.createElement('div');                // Reddit wraps this ad in a box-less element
+      wrap.className = 'contents';
+      wrap.append(ad('Preply', 'Learn a new language with one-on-one lessons.'));
+      comments.append(wrap);
+    }
+  });
+  column.append(comments);
+
+  const side = document.getElementById('side');
+  const box = (h) => { const d = document.createElement('div'); d.className = 'box'; d.style.height = `${h}px`; return d; };
+  const related = document.createElement('ul');
+  for (let i = 0; i < 12; i++) {
+    const li = document.createElement('li');
+    const isAd = i === 1;
+    li.innerHTML = `<div class="row"><div class="t"><div class="credit"><b></b><span class="weak"></span></div><div class="title"></div></div><canvas width="82" height="82"></canvas></div><div class="foot"></div>`;
+    li.querySelector('b').textContent = isAd ? 'yamato_experience' : `r/Community${i}`;
+    li.querySelector('.credit .weak').textContent = isAd ? '·' : '· 28d ago';
+    if (isAd) {
+      const lab = document.createElement('span');
+      lab.className = 'weak';
+      lab.textContent = 'Ad';
+      li.querySelector('.credit').append(lab);
+      truth.push({ el: lab, word: 'Ad', block: li });
+    }
+    li.querySelector('.title').textContent = isAd ? 'Your next high score is waiting. Ready to play?' : `Films with surreal imagery, part ${i}`;
+    li.querySelector('.foot').textContent = isAd ? 'yamato.example · Learn More' : '2.1K upvotes · 212 comments';
+    picture(li.querySelector('canvas'), seed++, 'Ad');
+    related.append(li);
+  }
+  side.append(box(200), related, box(700), box(700));
+
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  // What the extension finds by itself here: "Ad" 9 to 17px below the top of its entry.
+  const FILTERS = [{ v: 1, site: location.hostname, label: 'Ad', edge: 'top', reach: 40, scope: 'item', sizes: [12] }];
+
+  const readerReport = Harness.readerCheck(truth, FILTERS);
+  Harness.show(readerReport, null);
+  window.__harness = { readerReport };
+  const extension = await Harness.extensionCheck(truth, FILTERS);
+  window.__harness.extension = extension;
+  Harness.show(readerReport, extension);
+  await Harness.save('extension-column.json', extension);
+})();
+</script>
+</html>

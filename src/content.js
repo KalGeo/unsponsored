@@ -68,6 +68,18 @@
     return null;
   }
 
+  // A label the eye sees inside a block already marked for that label is that block's.
+  // It is not measured again: marking may have moved it (an outline's caption pushes
+  // the block's content down past a found filter's reach, which is 24px beyond where
+  // the label was).
+  function placedBefore(el, word) {
+    const block = el.closest(`[${A}="ad"]`);
+    if (!block || !marked.has(block)) return null;
+    const id = block.getAttribute(`${A}-filter`);
+    const filter = (byKey.get(keyOf(word)) || []).find((f) => f.id === id);
+    return filter ? { block, filter } : null;
+  }
+
   function mark({ block, filter }, via, detail) {
     let by = marked.get(block);
     if (!by) {
@@ -398,7 +410,7 @@
           const r = el.getBoundingClientRect();
           if (r.width > 120 && r.height > 60) { stats.rejected++; continue; }
         }
-        const p = place(el, rect, h.word);
+        const p = placedBefore(el, h.word) || place(el, rect, h.word);
         if (!p) continue;
         note(p.filter, p.block, 'seen');
         note(p.filter, p.block, 'hits');

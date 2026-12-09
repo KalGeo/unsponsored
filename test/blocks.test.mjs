@@ -27,6 +27,16 @@ test('a label may poke a little past the edge, not far', () => {
   assert.ok(!blocks.within(at(396), block, 'bottom', 50));
 });
 
+test('an entry is in a column by its left edge or by its centre', () => {
+  const ad = { left: 335, width: 732 };       // Reddit's ad above the comments (2026-12-09)
+  const tol = 732 * 0.03;
+  assert.ok(blocks.stacked({ left: 335, width: 732 }, ad, tol), 'the comments below it: same left edge');
+  assert.ok(blocks.stacked({ left: 327, width: 748 }, ad, tol), 'the post above it: 8px wider on both sides, same centre');
+  assert.ok(!blocks.stacked({ left: 351, width: 732 }, ad, tol), 'moved to one side');
+  assert.ok(!blocks.stacked({ left: 1091, width: 732 }, ad, tol), 'another column');
+  assert.ok(!blocks.stacked({ left: 335, width: 316 }, ad, tol), 'not as wide');
+});
+
 test('template sizes come from the filters\' hints', () => {
   assert.deepEqual(templates.sizes([{ sizes: [13] }]), [12, 13, 14]);
   assert.deepEqual(templates.sizes([{ sizes: [13, 17] }, { sizes: [14] }]), [12, 13, 14, 15, 16, 17, 18]);

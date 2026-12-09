@@ -122,7 +122,10 @@ on it.
 hide using geometry alone: the ancestor that repeats in the tallest list (a feed
 post, a card in a grid), or the enclosing side section. The label must sit
 within the filter's reach of the filter's edge, which is what separates a post's
-label from the same word in a comment or a headline.
+label from the same word in a comment or a headline. When a list sits inside an
+entry of a taller one (Reddit's comments, in the page's column next to the
+post), the label may sit by the edge of an inner entry only; then that entry is
+the block.
 
 ### Other sites: finding the filter
 

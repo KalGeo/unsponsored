@@ -5,6 +5,7 @@
 //   open http://feed.localhost:8377/  →  the page posts templates.json and scene.json
 //   open http://grid.localhost:8377/  →  a second layout: card grid, label at the bottom
 //   open http://virtual.localhost:8377/  →  a feed that keeps its own heights (does the screen stay still?)
+//   open http://column.localhost:8377/  →  a post's own page, laid out the way Reddit lays one out
 //   screenshot that page at 1:1  →  node test/harness/check.mjs <outDir> <screenshot>
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -27,9 +28,11 @@ createServer(async (req, res) => {
       return;
     }
     // One layout per host name, so each gets its own filters:
-    //   http://feed.localhost:8377/, http://grid.localhost:8377/ and http://virtual.localhost:8377/
+    //   http://feed.localhost:8377/, http://grid.localhost:8377/, http://virtual.localhost:8377/
+    //   and http://column.localhost:8377/
     const host = req.headers.host || '';
-    const home = /^grid\./.test(host) ? '/test/harness/grid.html' : /^virtual\./.test(host) ? '/test/harness/virtual.html' : '/test/harness/index.html';
+    const home = /^grid\./.test(host) ? '/test/harness/grid.html' : /^virtual\./.test(host) ? '/test/harness/virtual.html'
+      : /^column\./.test(host) ? '/test/harness/column.html' : '/test/harness/index.html';
     const file = path === '/' ? home : path;
     if (file.includes('..')) throw new Error('bad path');
     const body = await readFile(join(root, file));

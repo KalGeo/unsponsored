@@ -265,8 +265,17 @@ purposes, or used for credit).
   the release. Firefox Add-ons only: nothing changes on a computer, so the
   Chrome Web Store keeps 1.0.6. No new permissions. Submitted to Firefox
   Add-ons on 2026-12-09 (Firefox and Firefox for Android) with the source
-  archive, release notes and notes to reviewers; awaiting review. The first
-  upload got one warning from the validator, "Unsafe assignment to innerHTML"
+  archive, release notes and notes to reviewers; published the same day. The
+  first upload got one warning from the validator, "Unsafe assignment to innerHTML"
   (the reel bar's own fixed markup); it was not submitted, the bar was rebuilt
   from elements (commit 2510727), and the second upload had no errors or
   warnings.
+- 1.0.9: on a site whose filter the extension found by itself, ads in more
+  layouts are found: an entry drawn a little wider than its column on both
+  sides still counts as one of its neighbours, and when a list sits inside an
+  entry of a taller one, the label belongs to the entry whose edge it sits by.
+  On Reddit this was the ad between a post and its comments and the ad among
+  the related posts at the side, which 1.0.8 left alone (docs/DESIGN.md). In
+  outline mode the eye now also confirms blocks the reader outlined first.
+  For both stores. No new permissions. The owner checked the Reddit page with
+  the new code before the release.

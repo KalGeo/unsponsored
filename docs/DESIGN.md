@@ -599,6 +599,37 @@ neighbours beside it as an item, and prefers that one when it lies inside the
 column item (harness: `?rows`, which fails on the old code). Facebook and
 Instagram behave as before. Re-checked on Wolt by the owner the same day:
 only the sponsored cards are marked.
+
+*Fourth real site, Reddit (2026-12-09, the owner's Firefox): two ads missed.*
+"Ad" was found at the top edge (reach 40) and confirmed, and an ad among a
+post's comments was removed, but on the same page the ad between the post and
+its comments and an ad in the list of related posts at the side were not
+(`rejected` 24). Measured in the owner's browser with snippets pasted into the
+console (the browser tool cannot open Reddit):
+- The first ad's column holds the post, the ad and the comments. The post is
+  drawn 8px wider than the column on both sides, for its hover background, so
+  only one neighbour had the ad's left edge. Entries of a column are now those
+  with the same width and either the same left edge or the same centre.
+- The related posts are a list of their own, and the whole list is an entry of
+  the side column, at 69.8% of its height, just under the 70% that rules an
+  entry out. The taller list won, and the label was 158px from that entry's top.
+  The comments are the same: with the centre rule they became an entry of the
+  page's column (69% of it), beside the post and the first ad. So the label now
+  belongs to the entry whose edge it sits by: the one in the tallest list, or,
+  when the label is not near that one's edge, an entry of a list inside it.
+Harness: `column.localhost`, the same layout (the post 8px wider, ads that are
+shadow hosts, the comments and the related posts under 70% of their columns);
+the old code puts two of its three labels in the wrong block. The owner loaded
+the new `blocks.js` in Firefox and checked the same page on Reddit before the
+release: it works (the change below came after that check).
+
+Building that page showed one more thing, there from the start: in *outline*
+mode the reader marks a block first, and the caption on top of the outline
+pushes the block's content down about 22px. A filter found by the extension
+reaches only 24px past where it saw the label, so the eye, looking after the
+reader, found the label too far from the top and gave up. Outlined blocks were
+still outlined, by the reader alone. Now a label the eye sees inside a block
+already marked for that label is that block's, without measuring it again.
 *Not verified:* any other real site. On Facebook and on a search results page
 with no labelled ads the extension correctly found nothing. *Known gaps:*
 text inside shadow DOM is not read; a comment or caption that consists of the

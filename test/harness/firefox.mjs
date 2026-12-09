@@ -1,6 +1,6 @@
 // Runs the harness pages in Firefox with the extension loaded as a temporary add-on,
 // and prints what each page reported: first the grid with nothing installed (the
-// extension has to find the filter by itself), then the feed and the grid with theirs. Needs geckodriver (ships with Firefox's snap).
+// extension has to find the filter by itself), then the feed, the grid and the column with theirs. Needs geckodriver (ships with Firefox's snap).
 // Uses its own throwaway profile; a Firefox that is already open is left alone.
 //
 //   node test/harness/firefox.mjs [outDir] [--show] [--mode=highlight|collapse|hide] [--addon=file.zip]
@@ -84,7 +84,7 @@ try {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
 
-  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows']]) {
+  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/']]) {
     await wd('POST', `${S}/url`, { url });
     let text = '';
     for (let i = 0; i < 60; i++) {
