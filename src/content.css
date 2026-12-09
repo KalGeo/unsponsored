@@ -14,6 +14,21 @@
   display: none !important;
 }
 
+/* Facebook's own bar under a reel, faint while it plays, where the extension's bar takes
+   its place (content.js). */
+[data-unsponsored-sitebar] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* The text of posts and comments on Facebook's mobile site, made selectable (content.js). */
+html[data-unsponsored-select] .native-text,
+html[data-unsponsored-select] .native-text * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  pointer-events: auto !important;
+}
+
 /* ---- outline: for checking ---- */
 
 html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"] {

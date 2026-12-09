@@ -526,6 +526,51 @@ tab still offered the app after a reload and another address, a new tab
 offered *Add to Home screen*. An icon made before is still the app, and has to
 be removed and made again.
 
+*Decision (owner, 2026-12-09): text you can select on m.facebook.com.* The
+owner asked to select and copy as much of a post as they liked. The mobile site
+forbids it twice: `<html class="unselectable">` (the page `user-select: none`)
+and `pointer-events: none` on the text (`span.native-text` and its spans), so a
+long press lands on the box around it, where there is no word. With a switch,
+*Select and copy text* (on by default, phone only), the content script sets
+`data-unsponsored-select` on `<html>` and `content.css` gives that text back
+`user-select: text` and `pointer-events: auto`. Checked on the owner's phone: a
+long press selected a word, with Firefox's handles and Copy menu; a tap on the
+text still expanded the post, *See more* still opened it, a commenter's name
+still opened the profile. The page sends a post broken into lines with a line
+break at the end of each (`white-space: pre`), so on copying a break is joined
+with a space when the next word would not have fitted on that line, measured
+with a canvas in the post's font and width, less 16 px of slack (the page broke
+two lines whose next word measured 1 and 3 px short of the edge; the lines it
+ended by choice were 100 px and more shorter); a word too long for any line is
+joined without a space. Checked: "Hey all," then a new line, then the next two
+lines as one. A long press on a comment opens Facebook's own menu (Reply, Copy,
+Hide, Report); its Copy gave the whole comment as one line, and it is left as it
+is: taking the long press from it would lose the menu.
+
+*Decision (owner, 2026-12-09): a bar under reels.* The owner asked for a bar
+under a reel that shows how long it is and moves it back and forth. A reel on
+m.facebook.com is a `<video>` without controls, the height of the screen, one
+per reel in a scroller that snaps. The site has its own bar
+(`.seekbar-container`, a range input over a 2 px track), and it works in
+Firefox, but while the reel plays it is a faint line, and only a paused reel
+shows it whole with the time, which one of the site's reel pages wrote "0:00 /
+0:00"; the owner had not noticed it. With a switch, *A bar under reels* (on by
+default, phone only), the content script draws a bar of its own in a shadow
+root along the bottom of the video that fills the screen (85% of its height and
+80% of its width: a reel, or a video opened from the feed, which opens the same
+way; not one in the feed), where the site's track sits, white over a
+translucent track, always visible, and hides the site's bar for that video
+(`data-unsponsored-sitebar`). A finger anywhere on its 28 px strip moves the
+video there; while it is held the bar thickens and the time shows high enough
+to clear the site's own line of time and buttons. The video keeps playing: a
+pause would bring up the site's paused screen. Its touches stop at the bar, so
+the page takes them for neither a tap nor a swipe. It is placed every 250 ms
+(the toolbar of Firefox comes and goes, reels change). Checked on the owner's
+phone: a swipe along it went from 0:38 to 0:13 in some 50 steps, the reel kept
+playing, and the page stayed on the same reel. At the very bottom of the screen
+the bar was lost against Firefox's light toolbar, so it sits 12 px up, over the
+video.
+
 *Decision (owner, 2026-12-09): one number for the tab.* The popup's *This tab*
 showed three tiles, "found", "in the page" and "on screen": the posts found,
 and how many the reader and the eye each found. The owner said nobody would

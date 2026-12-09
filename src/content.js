@@ -15,7 +15,7 @@
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true };
   const CAPTURE_GAP = 600;       // ms; the browser allows two captures a second
   const MUTATION_GAP = 2000;     // ms between looks triggered by page changes alone
   const SCROLL_SETTLE = 160;     // ms without scrolling before the eye looks
@@ -569,6 +569,195 @@
     }, () => {});
   }
 
+  // ---- Text you can select, on m.facebook.com -------------------------------
+  // The owner asked to select and copy the text of posts and comments (2026-12-09). The
+  // mobile site forbids it twice over: <html class="unselectable"> makes the whole page
+  // user-select: none, and the text itself (span.native-text and the spans in it) has
+  // pointer-events: none, so a long press lands on the box around it, where there is no
+  // word to select. Both undone on that text alone, a long press on a post on the owner's
+  // phone selected a word, with Firefox's handles and its Copy menu; a tap on the text
+  // still opened the post (the page handles taps on the box, which the tap reaches through
+  // the text). The names over posts are the same kind of text, and selectable too. A long
+  // press on a comment opens Facebook's own menu instead (Reply, Copy, Hide, Report...),
+  // whose Copy gives the whole comment as one line of text; that is left as it is.
+  //
+  // The page also sends a post already broken into lines, a line break at the end of each,
+  // so a post copied as it is would come out in lines of a few words. On copying, a break
+  // is taken for the end of a line when the next word would not have fitted on that line,
+  // in the post's own font and width, with a few pixels' slack (on the owner's phone the
+  // page broke two lines whose next word measured 1 and 3 px short of the edge, and the
+  // lines it ended by choice were far shorter). Other breaks stay. A word too long for any
+  // line, such as an address, was cut inside, and is joined without a space.
+  const SELECT_HERE = location.hostname === 'm.facebook.com';
+  const WRAP_SLACK = 16;
+  let measure = null;
+
+  function selectable() {
+    root.toggleAttribute(`${A}-select`, SELECT_HERE && active && S.selectText);
+  }
+
+  // Where in a box's text a line break only ends a line: position -> what goes there instead.
+  function wrapBreaks(box) {
+    // The font of the span with the most text: a post may begin with an emoji or an icon.
+    const main = [...box.querySelectorAll('span')].sort((a, b) => b.textContent.length - a.textContent.length)[0] || box;
+    const cs = getComputedStyle(main);
+    measure ||= document.createElement('canvas').getContext('2d');
+    measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const width = box.getBoundingClientRect().width;
+    const lines = box.textContent.split('\n');
+    const joins = new Map();
+    for (let i = 0, at = 0; i < lines.length - 1; at += lines[i].length + 1, i++) {
+      const line = lines[i], word = lines[i + 1].match(/^\S*/)[0];
+      if (!line.trim() || !word || measure.measureText(`${line} ${word}`).width <= width - WRAP_SLACK) continue;
+      const cut = measure.measureText(line.match(/\S*$/)[0] + word).width > width;
+      joins.set(at + line.length, cut ? '' : ' ');
+    }
+    return joins;
+  }
+
+  if (SELECT_HERE) {
+    addEventListener('copy', (e) => {
+      const sel = getSelection();
+      if (!root.hasAttribute(`${A}-select`) || !sel.rangeCount || sel.isCollapsed) return;
+      const range = sel.getRangeAt(0);
+      const boxes = [...document.querySelectorAll('.native-text')]
+        .filter((b) => range.intersectsNode(b) && !b.parentElement.closest('.native-text'));
+      if (!boxes.length) return;
+      const parts = [];
+      for (const box of boxes) {
+        const joins = wrapBreaks(box);
+        const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        let part = '';
+        for (let node, pos = 0; (node = walk.nextNode()); pos += node.length) {
+          if (!range.intersectsNode(node)) continue;
+          const from = node === range.startContainer ? range.startOffset : 0;
+          const to = node === range.endContainer ? range.endOffset : node.length;
+          for (let i = from; i < to; i++) {
+            const c = node.data[i];
+            part += c === '\n' && joins.has(pos + i) ? joins.get(pos + i) : c;
+          }
+        }
+        if (part) parts.push(part);
+      }
+      if (!parts.length) return;
+      e.clipboardData.setData('text/plain', parts.join('\n'));
+      e.preventDefault();
+    }, true);
+  }
+
+  // ---- A seek bar on reels, on m.facebook.com --------------------------------
+  // The owner asked for a bar under a reel that shows how long it is and moves it back and
+  // forth (2026-12-09). A reel on the mobile site is a <video> without controls, the height
+  // of the screen, one per reel in a scroller that snaps; a tap pauses it, a swipe up leaves
+  // it. The site has a bar of its own (.seekbar-container, with a range input), but while
+  // the reel plays it is a faint line 2 px high, and only a paused reel shows it whole, with
+  // the time, which one of the site's reel pages wrote "0:00 / 0:00" (the owner's phone,
+  // 2026-12-09); the owner had not noticed it was there. So the extension puts a bar of its
+  // own, in a shadow root, along the bottom of the video that fills the screen (a reel, or
+  // a video opened from the feed, which opens the same way; not one in the feed), always
+  // visible, and hides the site's bar for that video, so there are not two. A finger
+  // anywhere on its strip moves the video there; while it is held the bar thickens and the
+  // time shows above it ("0:05 / 0:13"), high enough to clear the site's own line of time
+  // and buttons. The video keeps playing (a pause would bring up the site's paused screen).
+  // Its touches stop at the bar, so the page does not take them for a tap or a swipe.
+  const VIDEO_HERE = location.hostname === 'm.facebook.com';
+  const SEEK_STRIP = 28;          // px: the height a finger can take, along the bottom of the video
+  let seek = null;
+
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  // The video that fills the screen, if one does.
+  function screenVideo() {
+    for (const v of document.querySelectorAll('video')) {
+      const r = v.getBoundingClientRect();
+      const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (seen > innerHeight * 0.85 && r.width > innerWidth * 0.8 && v.duration > 0 && Number.isFinite(v.duration)) return v;
+    }
+    return null;
+  }
+
+  function makeSeek() {
+    const host = document.createElement('unsponsored-seek');
+    const shadow = host.attachShadow({ mode: 'closed' });
+    shadow.innerHTML = `<style>
+      :host { all: initial; position: fixed; z-index: 2147483647; height: ${SEEK_STRIP}px; touch-action: none; user-select: none; -webkit-user-select: none; }
+      :host([hidden]) { display: none; }
+      .track { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); transition: height 0.1s; }
+      .fill { height: 100%; width: 0; border-radius: 2px; background: #fff; }
+      .knob { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; transition: transform 0.1s; }
+      .time { position: absolute; bottom: 56px; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 600 13px/1.5 system-ui, sans-serif; white-space: nowrap; display: none; }
+      :host(.held) .track { height: 5px; }
+      :host(.held) .knob { transform: scale(1.75); }
+      :host(.held) .time { display: block; }
+    </style><div class="track"><div class="fill"></div><div class="knob"></div></div><div class="time"></div>`;
+    const s = { host, video: null, track: shadow.querySelector('.track'), fill: shadow.querySelector('.fill'), knob: shadow.querySelector('.knob'), time: shadow.querySelector('.time') };
+    const to = (x) => {
+      const r = s.track.getBoundingClientRect(), v = s.video;
+      if (!v || !(v.duration > 0)) return;
+      v.currentTime = Math.min(1, Math.max(0, (x - r.left) / r.width)) * v.duration;
+      drawSeek();
+    };
+    const hold = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+    host.addEventListener('touchstart', (e) => {
+      hold(e);
+      if (!s.video) return;
+      host.classList.add('held');
+      to(e.touches[0].clientX);
+    }, { passive: false });
+    host.addEventListener('touchmove', (e) => { hold(e); to(e.touches[0].clientX); }, { passive: false });
+    const letGo = (e) => {
+      hold(e);
+      host.classList.remove('held');
+    };
+    host.addEventListener('touchend', letGo);
+    host.addEventListener('touchcancel', letGo);
+    for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) host.addEventListener(t, (e) => e.stopPropagation());
+    return s;
+  }
+
+  function drawSeek() {
+    const v = seek.video, p = v.duration > 0 ? Math.min(1, v.currentTime / v.duration) : 0;
+    const width = seek.host.getBoundingClientRect().width;
+    seek.fill.style.width = `${p * 100}%`;
+    seek.knob.style.left = `${p * 100}%`;
+    seek.time.textContent = `${clock(v.currentTime)} / ${clock(v.duration)}`;
+    seek.time.style.left = `${Math.min(width - 50, Math.max(50, 12 + p * (width - 24)))}px`;
+  }
+
+  // The site's own bar for a video: in the same reel, the nearest box around the video that
+  // holds one, as long as it holds no other video.
+  function siteBar(v) {
+    for (let e = v.parentElement, i = 0; e && i < 8; e = e.parentElement, i++) {
+      if (e.querySelectorAll('video').length > 1) return null;
+      const bar = e.querySelector('.seekbar-container');
+      if (bar) return bar;
+    }
+    return null;
+  }
+
+  function placeSeek() {
+    const v = !document.hidden && active && S.videoBar ? screenVideo() : null;
+    const bar = v && siteBar(v);
+    for (const el of document.querySelectorAll(`[${A}-sitebar]`)) if (el !== bar) el.removeAttribute(`${A}-sitebar`);
+    if (bar) bar.setAttribute(`${A}-sitebar`, '');
+    if (!v) {
+      if (seek && !seek.host.classList.contains('held')) seek.host.hidden = true;
+      return;
+    }
+    seek ||= makeSeek();
+    if (!seek.host.isConnected) document.documentElement.append(seek.host);
+    seek.video = v;
+    const r = v.getBoundingClientRect();
+    const left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth), bottom = Math.min(r.bottom, innerHeight);
+    seek.host.style.left = `${left}px`;
+    seek.host.style.width = `${right - left}px`;
+    seek.host.style.top = `${bottom - SEEK_STRIP}px`;
+    seek.host.hidden = false;
+    drawSeek();
+  }
+
+  if (VIDEO_HERE) setInterval(placeSeek, 250);
+
   // ---- wiring ------------------------------------------------------------
 
   // What the chosen mode comes to on this site: "Removed" is a bar where removing has
@@ -686,6 +875,7 @@
       root.removeAttribute(`${A}-mode`);
     }
     if (ON_FACEBOOK && !active) appBanner();
+    if (SELECT_HERE) selectable();
     if (vocab.length) {
       // A word the site still has no answer for may be reported again (it was forgotten, or refused).
       for (const v of vocab) reported.delete(keyOf(v));

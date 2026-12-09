@@ -1,8 +1,8 @@
 import { canonSite, applies } from './filters.js';
 import { RULES } from './discovery.js';
 
-const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true };
-const PHONE_FB = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox'];
+const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true };
+const PHONE_FB = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox', 'selectText', 'videoBar'];
 const $ = (id) => document.getElementById(id);
 // How each way of finding did, under "More", in unpacked builds only.
 const STATS = ['reader', 'eye', 'both', 'looks', 'lookMs'];

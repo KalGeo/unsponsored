@@ -62,7 +62,10 @@ tracking").
 > are on a computer.
 > • Facebook added to your home screen opens in a Firefox tab, not in a
 > window of its own.
-> The last three are switches in the add-on's settings, on by default.
+> • Lets you select and copy the text of a post.
+> • Adds a bar under reels that shows how far they have played, to move back
+> or forth.
+> The last five are switches in the add-on's settings, on by default.
 >
 > • Nothing leaves your browser. No account, no server, no tracking.
 > • Open source (GPL-3.0): https://github.com/KalGeo/unsponsored
@@ -78,6 +81,10 @@ Chrome listing changes with the owner's 1.0.6 upload.
 **From 1.0.7, Firefox Add-ons only** (owner, 2026-12-09): the phone part
 gained the home-screen line, and "Both are switches" became "The last three
 are switches". On the listing since 2026-12-09, the day 1.0.7 was submitted.
+
+**From 1.0.8, Firefox Add-ons only** (owner, 2026-12-09): two lines more in
+the phone part, for selecting text and for the bar under reels, and "The last
+five are switches".
 
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
@@ -246,5 +253,13 @@ purposes, or used for credit).
   1.0.6. No new permissions (it uses the `webRequest` ones from 1.0.4).
   Submitted to Firefox Add-ons on 2026-12-09 (Firefox and Firefox for
   Android), no errors or warnings, with the source archive, release notes and
-  notes to reviewers; awaiting review. The description's line for the
-  home-screen icon went on the listing the same day.
+  notes to reviewers; published the same day (the owner's phone had updated
+  to it by the evening). The description's line for the home-screen icon went
+  on the listing the same day.
+- 1.0.8: on a phone, the text of a post on m.facebook.com can be selected and
+  copied, in whole lines, and a reel, or a video opened from the feed, has a
+  bar along its bottom that shows how far it has played and moves it back and
+  forth (docs/DESIGN.md). Two more switches on the phone, "Select and copy
+  text" and "A bar under reels". The owner tried both on their phone before
+  the release. Firefox Add-ons only: nothing changes on a computer, so the
+  Chrome Web Store keeps 1.0.6. No new permissions.

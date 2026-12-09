@@ -1,6 +1,6 @@
 // The settings page (options.html). The same keys as the popup, with the same defaults.
-const DEFAULTS = { mode: 'hide', hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true };
-const SWITCHES = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox'];
+const DEFAULTS = { mode: 'hide', hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true };
+const SWITCHES = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox', 'selectText', 'videoBar'];
 const $ = (id) => document.getElementById(id);
 
 async function load() {

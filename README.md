@@ -58,9 +58,18 @@ Unsponsored marked them.
    computer. Facebook added to the home screen from Firefox's menu opens in a
    Firefox tab, not in a window of its own: Firefox then offers *Add to Home
    screen* for it instead of *Add app to Home screen* (in a tab opened after
-   the add-on; an icon made before has to be made again). The three switches,
-   *Hide the "Open app" banner*, *Open Messenger in the browser* and
-   *Home-screen icon opens in Firefox*, are on by default; they are in the add-on's settings (the
+   the add-on; an icon made before has to be made again). The text of a post
+   can be selected and copied: press and hold on it, then drag the handles
+   (Facebook's mobile site forbids selecting; the copy comes out in whole
+   lines, not in the lines Facebook broke it into; comments keep Facebook's own
+   menu, whose Copy takes a whole comment). A reel, or a video opened from the
+   feed, has a bar along its bottom that shows how far it has played; a finger
+   on it moves the video back or forth, and shows the time (Facebook's own bar
+   there is a faint line until the video is paused; it is hidden while this one
+   shows). The five switches,
+   *Hide the "Open app" banner*, *Open Messenger in the browser*,
+   *Home-screen icon opens in Firefox*, *Select and copy text* and *A bar under
+   reels*, are on by default; they are in the add-on's settings (the
    gear beside Unsponsored in the menu, then **Settings**) and in the popup's
    *This site* box on Facebook, on a phone only. The bar is found by its
    shape (a container fixed to the bottom with one button, a few words and

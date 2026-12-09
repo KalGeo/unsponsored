@@ -21,8 +21,9 @@ own.
   User-Agent); nothing is added, and nothing is sent anywhere else.
 - **Remembers a few settings.** Your chosen mode, the sites you switched it off
   for, any extra label words you typed, whether to hide Facebook's "Open app"
-  banner, to open Facebook's messages in the browser and to open Facebook's
-  home-screen icon in Firefox on a phone, and, for
+  banner, to open Facebook's messages in the browser, to open Facebook's
+  home-screen icon in Firefox, to let you select Facebook's text and to show
+  a bar under Facebook's reels on a phone, and, for
   each site, which label it
   found there and how often it was seen, and how many sponsored posts it
   caught on each site (the count the popup shows; you can clear it from
