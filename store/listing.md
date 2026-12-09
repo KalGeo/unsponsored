@@ -238,3 +238,7 @@ purposes, or used for credit).
   on the phone, "Home-screen icon opens in Firefox". Firefox Add-ons only, as
   with 1.0.5: nothing changes on a computer, so the Chrome Web Store keeps
   1.0.6. No new permissions (it uses the `webRequest` ones from 1.0.4).
+  Submitted to Firefox Add-ons on 2026-12-09 (Firefox and Firefox for
+  Android), no errors or warnings, with the source archive, release notes and
+  notes to reviewers; awaiting review. The description's phone part still
+  names two switches; a line for the home-screen icon waits for the owner.
