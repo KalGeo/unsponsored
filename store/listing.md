@@ -181,8 +181,8 @@ purposes, or used for credit).
   feed stops after the first removed post and X keeps a white gap where the
   ad was. It also removes only on the five checked sites and folds to a bar
   elsewhere. The popup changed a little (a "Remove here too" row, shorter
-  words on two tiles); screenshot 3 on the listings still shows the popup as
-  it was. Both stores have published 1.0.3: Firefox by 2026-12-04, Chrome on
+  words on two tiles); screenshot 3 on the listings still showed the popup as
+  it was until 1.0.6. Both stores have published 1.0.3: Firefox by 2026-12-04, Chrome on
   2026-12-04 (approved 2026-12-02, published by hand that day; Chrome's update
   service then answered version 1.0.3, not yet on the Enhanced Safe Browsing
   allowlist). Chrome: https://chromewebstore.google.com/detail/mcmggmjifbapkpdobbcjbgdlkmdilhji
@@ -215,4 +215,11 @@ purposes, or used for credit).
   Web Store keeps 1.0.4 until the next version. Submitted to Firefox Add-ons
   on 2026-12-08 (Firefox and Firefox for Android), validated with no errors or
   warnings, with the source archive, release notes and notes to reviewers;
-  awaiting review.
+  published by 2026-12-08
+  (16:39 UTC).
+- 1.0.6: the popup's *This tab* says one number ("2 sponsored posts removed in
+  this tab") in place of three tiles (found, in the page, on screen), and the
+  popup no longer uses words about looking (docs/DESIGN.md). Screenshot 3
+  retaken with the new popup (`node store/shots.mjs`; screenshot 1 came out a
+  few pixels off and was kept as it was). For both stores, with the
+  description's "finds that word".
