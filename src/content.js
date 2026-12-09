@@ -676,7 +676,7 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'stats') {
-      reply({ ...stats, active, labels, host: location.hostname, looking: vocab.length, filters: filters.map((f) => ({ label: f.label, state: f.state, source: f.source })) });
+      reply({ ...stats, posts: countedText.size, active, labels, host: location.hostname, looking: vocab.length, filters: filters.map((f) => ({ label: f.label, state: f.state, source: f.source })) });
     }
   });
 

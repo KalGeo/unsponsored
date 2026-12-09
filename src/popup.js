@@ -3,15 +3,19 @@ import { RULES } from './discovery.js';
 
 const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true };
 const $ = (id) => document.getElementById(id);
-const STATS = ['ads', 'eye', 'reader', 'both', 'looks'];
+// How each way of finding did, under "More", in unpacked builds only.
+const STATS = ['reader', 'eye', 'both', 'looks', 'lookMs'];
+const DONE = { hide: 'removed', collapse: 'folded', highlight: 'outlined' };
 
 let site = '';      // the current tab's site, as filters name it ('' when it has none)
 let tabId = null;
 let offHere = false; // the user turned it off on this site
+let mode = 'hide';
 const android = await chrome.runtime.getPlatformInfo().then((i) => i.os === 'android', () => false);
 
 async function load() {
   const s = await chrome.storage.local.get(DEFAULTS);
+  mode = s.mode;
   for (const r of document.querySelectorAll('input[name="mode"]')) r.checked = r.value === s.mode;
   for (const id of ['eye', 'reader', 'devHooks']) $(id).checked = s[id];
   offHere = !!site && s.offSites.some((x) => applies(x, site));
@@ -22,7 +26,6 @@ async function load() {
   // only (content.js, background.js).
   for (const e of document.querySelectorAll('.phoneFb')) e.hidden = !(android && site === 'facebook.com') || offHere;
   for (const id of ['hideAppBanner', 'messengerInBrowser']) $(id).checked = s[id];
-  $('tiles').hidden = offHere;
   showFilters();
 }
 
@@ -59,7 +62,7 @@ const STATE = {
   subscribed: (e) => (e.state === 'probation' ? 'from a list · trying' : 'from a list'),
   found: (e, ev) => (e.state === 'confirmed' ? 'found here'
     : e.state === 'rejected' ? 'not ads here'
-    : `trying · seen ${Math.min(ev.hits || 0, RULES.minHits)} of ${RULES.minHits}`),
+    : `trying · found ${Math.min(ev.hits || 0, RULES.minHits)} of ${RULES.minHits} times`),
 };
 
 async function showFilters() {
@@ -106,11 +109,17 @@ async function showStats() {
   try {
     const st = await chrome.tabs.sendMessage(tabId, { type: 'stats' });
     for (const k of STATS) $(`s-${k}`).textContent = st.active ? st[k] : '–';
+    // The posts, not the times one was found: a feed may draw the same post afresh.
+    const n = st.posts ?? st.ads;
+    $('tabCount').hidden = !st.active || offHere;
+    $('s-posts').textContent = n.toLocaleString('en');
+    $('tabCountText').textContent = `${n === 1 ? 'sponsored post' : 'sponsored posts'} ${DONE[mode] || 'found'} in this tab`;
     note.className = st.active && st.error ? 'error' : '';
-    if (!st.active) note.textContent = offHere ? 'Off on this site. Turn it back on above.' : st.looking ? 'No sponsored posts seen on this site yet.' : 'Nothing to do on this site.';
-    else note.textContent = st.error || `Looking for: ${st.labels.join(', ')}${st.lookMs ? ` · last look ${st.lookMs} ms` : ''}`;
+    if (!st.active) note.textContent = offHere ? 'Off on this site. Turn it back on above.' : st.looking ? 'No sponsored posts on this site yet.' : 'Nothing to do on this site.';
+    else note.textContent = st.error || `Posts labelled ${st.labels.map((l) => `“${l}”`).join(', ')}.`;
   } catch {
     for (const k of STATS) $(`s-${k}`).textContent = '–';
+    $('tabCount').hidden = true;
     note.className = '';
     // A page opened before the extension could run there has no content script yet.
     note.textContent = site ? (offHere ? 'Off on this site. Turn it back on above.' : 'Reload this page to start here.') : 'Not available on this page.';

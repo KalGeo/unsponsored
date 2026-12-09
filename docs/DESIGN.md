@@ -496,6 +496,25 @@ webRequest, which Firefox keeps in Manifest V3; the listeners are added on a
 phone only, and the Chrome package leaves the two permissions out. Checked on
 the owner's phone: the tab, both addresses, and a feed that stays mobile.
 
+*Decision (owner, 2026-12-09): one number for the tab.* The popup's *This tab*
+showed three tiles, "found", "in the page" and "on screen": the posts found,
+and how many the reader and the eye each found. The owner said nobody would
+understand them, the owner included. They were for building the two ways of
+finding. Now it says one thing, "3 sponsored posts removed in this tab" (or
+folded, or outlined, as the mode is), counting each post once: the
+content script reports `posts`, the posts it counted for the tab, which a feed
+drawing the same post afresh does not raise (m.facebook.com does, while
+scrolling). How the reader and the eye did is under *More* in an unpacked
+build only. The owner also said that words about looking ("by looking at the
+screen", "Looking for:", "seen") could make people think something or someone
+watches their pages, and wonder whether an AI reads their mail and messages.
+The extension does read the page and take pictures of the screen, but only to
+find the label, on the device; the popup now says what it does without
+those words: "Posts labelled “Sponsored”.", "Other words that mark a sponsored
+post", and, where it asks for access, that it only checks the pages for labels
+such as "Sponsored", on this device, and sends nothing anywhere. The privacy
+policy and the stores' forms still say plainly that it takes screenshots.
+
 *Third real site, Wolt (2026-12-01, the owner's Firefox): a wrong block.* The
 label "Χορηγούμενο" sits at the bottom of a restaurant card, and the cards sit
 side by side in a row that scrolls sideways. `blocks.js` only knew items

@@ -39,9 +39,8 @@
   #caughtLine button.link { margin: 0; }
   button.link { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--dim); text-decoration: underline; cursor: pointer; }
 
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .stats div { padding: 8px 10px; border-radius: 8px; background: var(--soft); font-size: 12px; line-height: 16px; color: var(--dim); }
-  .stats b { display: block; font-size: 20px; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #tabCount { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); color: var(--dim); }
+  #tabCount b { font-size: 20px; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
   #note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   #note.error { color: #d92d20; }
 
@@ -66,7 +65,7 @@
 </header>
 
 <section id="access" hidden>
-  <p><b>Not working yet.</b> To hide sponsored posts, it has to read the pages you open. Nothing leaves your device.</p>
+  <p><b>Not working yet.</b> To hide sponsored posts, it needs access to the pages you open. It only checks them for labels such as “Sponsored”, on this device, and sends nothing anywhere.</p>
   <button id="allow">Allow on all sites</button>
 </section>
 
@@ -94,11 +93,7 @@
 
 <fieldset id="thisTab">
   <legend>This tab</legend>
-  <div class="stats" id="tiles">
-    <div><b id="s-ads">–</b>found</div>
-    <div><b id="s-reader">–</b>in the page</div>
-    <div><b id="s-eye">–</b>on screen</div>
-  </div>
+  <p id="tabCount" hidden><b id="s-posts">–</b><span id="tabCountText"></span></p>
   <p id="note"></p>
 </fieldset>
 
@@ -110,9 +105,9 @@
 <details>
   <summary>More</summary>
   <button class="link" id="forget" hidden>Forget what was learned on this site</button>
-  <label for="extraWords">Extra label words to look for</label>
+  <label for="extraWords">Other words that mark a sponsored post</label>
   <input type="text" id="extraWords" placeholder="comma-separated, e.g. Advert, Paid">
-  <p>Found both ways: <span id="s-both">–</span> · screen looks: <span id="s-looks">–</span></p>
+  <p class="dev" hidden>Reader: <span id="s-reader">–</span> · eye: <span id="s-eye">–</span> · both: <span id="s-both">–</span> · eye passes: <span id="s-looks">–</span> · last: <span id="s-lookMs">–</span> ms</p>
   <label class="check dev" hidden><input type="checkbox" id="eye"> Eye <small>reads the screen's pixels</small></label>
   <label class="check dev" hidden><input type="checkbox" id="reader"> Reader <small>instant, from layout</small></label>
   <label class="check dev" hidden><input type="checkbox" id="devHooks"> Developer hooks <small>unpacked builds only</small></label>

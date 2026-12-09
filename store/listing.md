@@ -19,7 +19,7 @@ it says so.
 >
 > Unsponsored finds them the way you do: by the label. A site can rewrite its
 > code every day, but it still shows you the word "Sponsored". Unsponsored
-> looks for that word on the screen and hides the post it belongs to.
+> finds that word and hides the post it belongs to.
 >
 > • Built for Facebook. On other sites it works the label out by itself, and
 > folds a post into a bar you can undo before it hides anything for good.
@@ -46,7 +46,7 @@ tracking").
 >
 > Unsponsored finds them the way you do: by the label. A site can rewrite its
 > code every day, but it still shows you the word "Sponsored". Unsponsored
-> looks for that word on the screen and hides the post it belongs to.
+> finds that word and hides the post it belongs to.
 >
 > • Built for Facebook. On other sites it works the label out by itself, and
 > folds a post into a bar you can undo before it hides anything for good.
@@ -65,6 +65,12 @@ tracking").
 > • Nothing leaves your browser. No account, no server, no tracking.
 > • Open source (GPL-3.0): https://github.com/KalGeo/unsponsored
 > • Not affiliated with Facebook or Meta.
+
+**From 1.0.6, both stores** (owner, 2026-12-09): "looks for that word on the
+screen" became "finds that word", in both descriptions above. Words about
+looking could make people think something watches their pages; the privacy
+policy and the stores' data forms still say plainly that it takes screenshots.
+The listings still have the old sentence until 1.0.6 goes up.
 
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
