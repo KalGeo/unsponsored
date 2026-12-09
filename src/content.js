@@ -679,7 +679,9 @@
   function makeSeek() {
     const host = document.createElement('unsponsored-seek');
     const shadow = host.attachShadow({ mode: 'closed' });
-    shadow.innerHTML = `<style>
+    // Built from elements, not markup: nothing here is the page's.
+    const style = document.createElement('style');
+    style.textContent = `
       :host { all: initial; position: fixed; z-index: 2147483647; height: ${SEEK_STRIP}px; touch-action: none; user-select: none; -webkit-user-select: none; }
       :host([hidden]) { display: none; }
       .track { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); transition: height 0.1s; }
@@ -689,7 +691,9 @@
       :host(.held) .track { height: 5px; }
       :host(.held) .knob { transform: scale(1.75); }
       :host(.held) .time { display: block; }
-    </style><div class="track"><div class="fill"></div><div class="knob"></div></div><div class="time"></div>`;
+    `;
+    const part = (name, ...kids) => { const el = document.createElement('div'); el.className = name; el.append(...kids); return el; };
+    shadow.append(style, part('track', part('fill'), part('knob')), part('time'));
     const s = { host, video: null, track: shadow.querySelector('.track'), fill: shadow.querySelector('.fill'), knob: shadow.querySelector('.knob'), time: shadow.querySelector('.time') };
     const to = (x) => {
       const r = s.track.getBoundingClientRect(), v = s.video;
