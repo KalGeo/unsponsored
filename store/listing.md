@@ -70,7 +70,8 @@ tracking").
 screen" became "finds that word", in both descriptions above. Words about
 looking could make people think something watches their pages; the privacy
 policy and the stores' data forms still say plainly that it takes screenshots.
-The listings still have the old sentence until 1.0.6 goes up.
+On Firefox Add-ons it changed on 2026-12-09, when 1.0.6 was submitted; the
+Chrome listing changes with the owner's 1.0.6 upload.
 
 **Category:** Chrome: *Privacy & Security* or *Tools* (the listing page has a
 primary category field; whether it is required is not stated there).
@@ -222,4 +223,8 @@ purposes, or used for credit).
   popup no longer uses words about looking (docs/DESIGN.md). Screenshot 3
   retaken with the new popup (`node store/shots.mjs`; screenshot 1 came out a
   few pixels off and was kept as it was). For both stores, with the
-  description's "finds that word".
+  description's "finds that word". Firefox Add-ons: submitted on 2026-12-09
+  (Firefox and Firefox for Android), no errors or warnings, with the source
+  archive; awaiting review. Its screenshot 3 is to be replaced once 1.0.6 is
+  published there, so that the listing does not show a popup its version
+  lacks. Chrome Web Store: for the owner to upload.
