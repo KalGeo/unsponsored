@@ -21,7 +21,8 @@ own.
   User-Agent); nothing is added, and nothing is sent anywhere else.
 - **Remembers a few settings.** Your chosen mode, the sites you switched it off
   for, any extra label words you typed, whether to hide Facebook's "Open app"
-  banner and to open Facebook's messages in the browser on a phone, and, for
+  banner, to open Facebook's messages in the browser and to open Facebook's
+  home-screen icon in Firefox on a phone, and, for
   each site, which label it
   found there and how often it was seen, and how many sponsored posts it
   caught on each site (the count the popup shows; you can clear it from
@@ -51,4 +52,4 @@ against it: the extension contains no code that contacts a server.
 
 Open an issue at https://github.com/KalGeo/unsponsored/issues.
 
-Last changed: 2026-12-06.
+Last changed: 2026-12-09.

@@ -1,7 +1,8 @@
 import { canonSite, applies } from './filters.js';
 import { RULES } from './discovery.js';
 
-const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true };
+const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true };
+const PHONE_FB = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox'];
 const $ = (id) => document.getElementById(id);
 // How each way of finding did, under "More", in unpacked builds only.
 const STATS = ['reader', 'eye', 'both', 'looks', 'lookMs'];
@@ -25,7 +26,7 @@ async function load() {
   // Facebook's "Open app" bar and its want of the Messenger app are on its mobile site
   // only (content.js, background.js).
   for (const e of document.querySelectorAll('.phoneFb')) e.hidden = !(android && site === 'facebook.com') || offHere;
-  for (const id of ['hideAppBanner', 'messengerInBrowser']) $(id).checked = s[id];
+  for (const id of PHONE_FB) $(id).checked = s[id];
   showFilters();
 }
 
@@ -36,7 +37,7 @@ for (const id of ['eye', 'reader', 'devHooks']) {
   $(id).addEventListener('change', () => chrome.storage.local.set({ [id]: $(id).checked }));
 }
 $('extraWords').addEventListener('change', () => chrome.storage.local.set({ extraWords: $('extraWords').value }));
-for (const id of ['hideAppBanner', 'messengerInBrowser']) {
+for (const id of PHONE_FB) {
   $(id).addEventListener('change', () => chrome.storage.local.set({ [id]: $(id).checked }));
 }
 

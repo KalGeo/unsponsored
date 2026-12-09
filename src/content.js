@@ -15,7 +15,7 @@
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true };
   const CAPTURE_GAP = 600;       // ms; the browser allows two captures a second
   const MUTATION_GAP = 2000;     // ms between looks triggered by page changes alone
   const SCROLL_SETTLE = 160;     // ms without scrolling before the eye looks
@@ -547,6 +547,26 @@
       e.stopImmediatePropagation();
       location.assign('https://www.facebook.com/messages/');
     }, true);
+  }
+
+  // Out of Messenger, back to the mobile site. On a phone Messenger is www.facebook.com as
+  // a computer gets it (background.js), and Facebook moves inside that page without
+  // loading another: from a chat to a reel, or by its logo to the feed. The tab then stayed
+  // the computer's site, where a reel played at 168x299 on a screen 384 wide (the owner's
+  // phone, 2026-12-09). Leaving Messenger, the tab goes to the same address on
+  // m.facebook.com, in place of the entry it left, so Back returns to the chat. Messenger's
+  // own addresses stay: the chats, and a photo or video opened from one. Only a page that
+  // began in Messenger: one a phone opened with Firefox's own "Desktop site" is left alone.
+  const MESSENGER = /^\/(messages|messenger_media)(\/|$)/;
+  if (location.hostname === 'www.facebook.com' && MESSENGER.test(location.pathname)) {
+    send({ type: 'env' }).then((env) => {
+      if (!env || !env.phone) return;
+      const watch = setInterval(() => {
+        if (!active || !S.messengerInBrowser || MESSENGER.test(location.pathname)) return;
+        clearInterval(watch);
+        location.replace(`https://m.facebook.com${location.pathname}${location.search}${location.hash}`);
+      }, 400);
+    }, () => {});
   }
 
   // ---- wiring ------------------------------------------------------------

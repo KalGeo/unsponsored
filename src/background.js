@@ -197,13 +197,12 @@ const CAPTURE_GAP = 520;   // ms; chrome.tabs.captureVisibleTab is limited to tw
 // request that wakes the background. A desktop Firefox then has nothing in the way of
 // its requests.
 const PHONE = /Android/.test(navigator.userAgent);
-let messengerOn = null;   // a promise of the setting
-const messengerWanted = () => (messengerOn ||= (async () => {
-  const { messengerInBrowser, offSites } = await chrome.storage.local.get({ messengerInBrowser: true, offSites: [] });
-  return messengerInBrowser && !offSites.some((x) => applies(x, 'facebook.com'));   // and not switched off on Facebook
-})());
+let fbSwitches = null;    // a promise of the phone's Facebook switches
+const fbWanted = (key) => (fbSwitches ||= chrome.storage.local.get({ messengerInBrowser: true, homeScreenInFirefox: true, offSites: [] }))
+  .then((s) => s[key] && !s.offSites.some((x) => applies(x, 'facebook.com')));   // and not switched off on Facebook
+const messengerWanted = () => fbWanted('messengerInBrowser');
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && (changes.messengerInBrowser || changes.offSites)) messengerOn = null;
+  if (area === 'local' && (changes.messengerInBrowser || changes.homeScreenInFirefox || changes.offSites)) fbSwitches = null;
 });
 
 const desktopAgent = () => {
@@ -231,6 +230,15 @@ if (PHONE && chrome.webRequest && chrome.webRequest.onBeforeSendHeaders) {
     const rest = u.hostname.endsWith('messenger.com') ? u.pathname : u.pathname.replace(/^\/messages/, '');
     return { redirectUrl: `https://www.facebook.com/messages${rest === '/' ? '/' : rest}${u.search}` };
   }, { urls: ['https://m.facebook.com/messages*', 'https://www.messenger.com/*', 'https://messenger.com/*'], types: ['main_frame'] }, ['blocking']);
+
+  // Facebook's icon on the home screen, opening in Firefox. Facebook's web-app manifest asks
+  // for a window of its own ("display": "minimal-ui"), so Firefox's menu offers only "Add
+  // app to Home screen", whose icon opens Facebook with no tabs, no add-ons and a blue bar,
+  // and only "Open in Firefox" to leave (the owner's phone, 2026-12-09). Without the
+  // manifest the menu offers "Add to Home screen", whose icon opens a Firefox tab. The
+  // manifest is only for that; Firefox asks for it as the page loads.
+  chrome.webRequest.onBeforeRequest.addListener(async () => ((await fbWanted('homeScreenInFirefox')) ? { cancel: true } : {}),
+    { urls: ['https://*.facebook.com/*'], types: ['web_manifest'] }, ['blocking']);
 }
 
 const templates = new Map();
@@ -356,7 +364,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     case 'caught': if (!sender.tab?.incognito) addCaught(msg.host, msg.n); return;
     case 'clear-caught': return answer(tally(() => null).then(() => true), false);   // from the count's page
     case 'forget-found': return answer(forget(msg.site, ['found']).then(() => true), false);   // from the popup
-    case 'env': return answer(isDev().then((dev) => ({ dev })), { dev: false });
+    case 'env': return answer(isDev().then((dev) => ({ dev, phone: PHONE })), { dev: false, phone: PHONE });
     case 'reload': isDev().then((dev) => { if (dev) chrome.runtime.reload(); }); return;
     case 'dev-filters': devFilters(msg.list); return;
     case 'dev-forget': isDev().then((dev) => { if (dev) forget(msg.site); }); return;

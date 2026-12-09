@@ -227,4 +227,5 @@ purposes, or used for credit).
   (Firefox and Firefox for Android), no errors or warnings, with the source
   archive; awaiting review. Its screenshot 3 is to be replaced once 1.0.6 is
   published there, so that the listing does not show a popup its version
-  lacks. Chrome Web Store: for the owner to upload.
+  lacks. Chrome Web Store: uploaded by the owner on 2026-12-09 with the new
+  description sentence and screenshot 3; in review.

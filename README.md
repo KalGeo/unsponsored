@@ -51,11 +51,16 @@ Unsponsored marked them.
    bottom that says "Open app", and opens the messages in the browser: the
    messages tab, m.facebook.com/messages and messenger.com lead to
    facebook.com/messages, which Facebook serves as it would to Firefox on a
-   computer (the feed stays the mobile site). Without that, Facebook says the
+   computer (the feed stays the mobile site, and leaving Messenger for a reel
+   or the feed goes back to it). Without that, Facebook says the
    browser is not supported and asks for the Messenger app. The first time, it
    asks for the PIN that restores end-to-end encrypted chats, as on a
-   computer. Both switches, *Hide the "Open app" banner* and *Open Messenger
-   in the browser*, are on by default; they are in the add-on's settings (the
+   computer. Facebook added to the home screen from Firefox's menu opens in a
+   Firefox tab, not in a window of its own: Firefox then offers *Add to Home
+   screen* for it instead of *Add app to Home screen* (in a tab opened after
+   the add-on; an icon made before has to be made again). The three switches,
+   *Hide the "Open app" banner*, *Open Messenger in the browser* and
+   *Home-screen icon opens in Firefox*, are on by default; they are in the add-on's settings (the
    gear beside Unsponsored in the menu, then **Settings**) and in the popup's
    *This site* box on Facebook, on a phone only. The bar is found by its
    shape (a container fixed to the bottom with one button, a few words and

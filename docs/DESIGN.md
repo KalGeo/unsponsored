@@ -496,6 +496,36 @@ webRequest, which Firefox keeps in Manifest V3; the listeners are added on a
 phone only, and the Chrome package leaves the two permissions out. Checked on
 the owner's phone: the tab, both addresses, and a feed that stays mobile.
 
+*Decision (owner, 2026-12-09): out of Messenger, back to the mobile site.* The
+owner went from Messenger to a reel and got the computer's reel viewer: the
+video 168x299 on a screen 384 wide. Messenger is www.facebook.com as a
+computer gets it, and Facebook moves inside that page without loading another
+(from a chat to a reel, or by its logo to the feed), so the tab stayed the
+computer's site. On a phone, a www.facebook.com page that began in Messenger
+goes to the same address on m.facebook.com as soon as it leaves Messenger's
+addresses (`/messages`, `/messenger_media`), with `location.replace`, so Back
+returns to the chat. A page opened with Firefox's own "Desktop site" outside
+Messenger is left alone. The content script learns it is on a phone from the
+background (`env`): the page's `navigator.userAgent` is the desktop one there.
+Checked on the owner's phone: the reel then played 384x628 on m.facebook.com,
+within a second, and Back went to Messenger.
+
+*Decision (owner, 2026-12-09): Facebook's home-screen icon opens in Firefox.*
+Facebook's web-app manifest (`/data/manifest/`, `"display": "minimal-ui"`,
+blue `theme_color`, `start_url` `/?ref=homescreenpwa`) makes Firefox for
+Android offer only *Add app to Home screen* ("Προσθήκη εφαρμογής στην αρχική
+οθόνη"), whose icon opens Facebook in a window of its own: a blue bar, no tabs,
+no add-ons menu (so no popup, no switching the add-on off), and *Open in
+Firefox* as the only way out. The owner asked for the icon to open Firefox. With
+a switch, *Home-screen icon opens in Firefox* (on by default, phone only),
+`background.js` cancels requests of type `web_manifest` to facebook.com; Firefox
+then offers *Add to Home screen*, whose icon opens a Firefox tab. A tab keeps
+the manifest it had while it stays on the site (Firefox drops it only for an
+address outside the manifest's scope): checked on the owner's phone, the old
+tab still offered the app after a reload and another address, a new tab
+offered *Add to Home screen*. An icon made before is still the app, and has to
+be removed and made again.
+
 *Decision (owner, 2026-12-09): one number for the tab.* The popup's *This tab*
 showed three tiles, "found", "in the page" and "on screen": the posts found,
 and how many the reader and the eye each found. The owner said nobody would
