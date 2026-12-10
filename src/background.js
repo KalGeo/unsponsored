@@ -85,7 +85,23 @@ chrome.permissions.onAdded.addListener(async () => {
   if (!(await access())) return;
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (tab && /^https?:/.test(tab.url || '')) chrome.tabs.reload(tab.id);
+  restartForPictures();
 });
+
+// Firefox gives a page of the extension tabs.captureVisibleTab only if the page starts
+// with access to all sites: a background that started without it has no such function,
+// even once access is given, until it starts again (Firefox 162, 2026-12-10: the owner's
+// Firefox showed "chrome.tabs.captureVisibleTab is not a function", and nothing was
+// hidden). Then the extension restarts itself, at most once in ten minutes in case a
+// restart does not bring it. Chrome always has the function.
+const canCapture = () => typeof chrome.tabs.captureVisibleTab === 'function';
+async function restartForPictures() {
+  if (canCapture() || !(await chrome.permissions.contains(ALL_SITES))) return;
+  const { restartedForPictures: last = 0 } = await chrome.storage.local.get('restartedForPictures');
+  if (Date.now() - last < 10 * 60e3) return;
+  await chrome.storage.local.set({ restartedForPictures: Date.now() });
+  chrome.runtime.reload();
+}
 
 // ---- the toolbar button, per tab -----------------------------------------------------
 // Grey on a site where the user turned the extension off (the popup's "Works on …"),
@@ -375,6 +391,7 @@ async function handleLook(msg, sender) {
   if (now - lastCapture < CAPTURE_GAP) return { skipped: 'rate' };
   lastCapture = now;
 
+  if (!canCapture()) { restartForPictures(); return { skipped: 'no pictures until the extension restarts' }; }
   const t0 = performance.now();
   const url = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
   const bitmap = await createImageBitmap(await (await fetch(url)).blob());
