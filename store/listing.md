@@ -289,5 +289,7 @@ purposes, or used for credit).
   and a label the extension finds by itself is no longer learned from, or
   used in, the page's footer, where Skroutz has "Διαφήμιση" (advertise with us)
   and the owner's Chrome folded that column of links into a bar
-  (docs/DESIGN.md). For both stores; on the Chrome Web Store it takes the
+  (docs/DESIGN.md). In remove mode, the bar over an ad whose label is still on
+  trial now says what comes next: "After a few more sightings, ads like this
+  disappear without a bar." For both stores; on the Chrome Web Store it takes the
   place of 1.0.9 once 1.0.6's review is done. No new permissions.

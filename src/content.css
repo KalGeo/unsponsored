@@ -91,6 +91,13 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-
 html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
   content: "Unsponsored is trying \201C" attr(data-unsponsored-label) "\201D  on this site \00B7  Show" !important;
 }
+/* In remove mode the bar is there only while the label is on trial. It says what
+   comes next, so it does not look like something to act on (the owner, on Skroutz,
+   2026-12-10: what am I meant to do with this bar?). */
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
+  content: "Unsponsored is trying \201C" attr(data-unsponsored-label) "\201D  on this site \00B7  Show\A After a few more sightings, ads like this disappear without a bar." !important;
+  white-space: pre-line !important;
+}
 html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open])::after,
 html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::after {
   content: "Not an ad" !important;

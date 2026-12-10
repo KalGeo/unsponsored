@@ -139,7 +139,8 @@ probation* (`src/discovery.js`):
 - On probation the eye decides. A post is touched only after its label has
   been seen on a screenshot, and then it folds into a bar that says what
   happened, with **Show** and **Not an ad**. Nothing vanishes on a first
-  impression.
+  impression. In *remove* mode the bar also says that after a few more
+  sightings ads like it disappear without one.
 - After three labels seen by the eye, on two separate visits, with the word on
   no more than half of the list's entries, the filter is confirmed and your
   chosen mode applies.
