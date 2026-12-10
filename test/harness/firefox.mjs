@@ -1,6 +1,7 @@
 // Runs the harness pages in Firefox with the extension loaded as a temporary add-on,
-// and prints what each page reported: first the grid with nothing installed (the
-// extension has to find the filter by itself), then the feed, the grid and the column with theirs. Needs geckodriver (ships with Firefox's snap).
+// and prints what each page reported: first the grid and the shop with nothing
+// installed (the extension has to find the filter by itself), then the feed, the grid,
+// the column and the shop with theirs. Needs geckodriver (ships with Firefox's snap).
 // Uses its own throwaway profile; a Firefox that is already open is left alone.
 //
 //   node test/harness/firefox.mjs [outDir] [--show] [--mode=highlight|collapse|hide] [--addon=file.zip]
@@ -84,7 +85,21 @@ try {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
 
-  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/']]) {
+  // The shop: "Ad" with an icon after it, and "Διαφήμιση" in the page's footer, which
+  // must not become a label. The first looks for a filter run 2 and 6 seconds in.
+  for (const [name, state, done] of [
+    ['shop: finds a filter, not in the footer', 'probation', (t) => touched(t) < 4],
+    [hide ? 'shop: confirms it and removes' : 'shop: confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 0, gone 4/.test(t))],
+  ]) {
+    await wd('POST', `${S}/url`, { url: 'http://shop.localhost:8377/?discover' });
+    const t0 = Date.now();
+    const [ok, text] = await until((t) => Date.now() - t0 > 7500 && t.includes(`Ad: ${state}`) && done(t) && !/Διαφήμιση/.test(t) && /footer untouched/.test(t));
+    await shot(`discover-${name.split(':')[0]}-${state}.png`);
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
+  }
+
+  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/'], ['shop', 'http://shop.localhost:8377/']]) {
     await wd('POST', `${S}/url`, { url });
     let text = '';
     for (let i = 0; i < 60; i++) {

@@ -56,11 +56,26 @@
 
   // ---- judge -------------------------------------------------------------
 
+  // The page's own footer holds no ads, but it can hold a vocabulary word standing
+  // alone in a column of links: Skroutz's footer has "Διαφήμιση" (advertise with us)
+  // under "Συνεργάτες", and the extension learned it as a label there (2026-12-10).
+  // So a filter the extension finds by itself is neither found nor used in it. The
+  // page's footer is a <footer> that belongs to no article, aside, main, nav or
+  // section (the rule browsers use for the footer landmark), or role="contentinfo".
+  // Skroutz also has a <footer> inside its <main>; that one is not the page's.
+  function inPageFooter(el) {
+    const f = el.closest('footer, [role="contentinfo"]');
+    if (!f) return false;
+    if (f.getAttribute('role') === 'contentinfo') return true;
+    return !f.parentElement || !f.parentElement.closest('article, aside, main, nav, section');
+  }
+
   // Marking a block can move the page (a badge appears, or the block goes), which
   // makes every other position measured in the same pass stale. So a pass is two
   // steps: place all the labels first, then mark.
   function place(el, rect, word) {
     for (const f of byKey.get(keyOf(word)) || []) {
+      if (f.source === 'found' && inPageFooter(el)) continue;
       const loc = U.blocks.locate(el, rect, f);
       if (loc) return spared.has(loc.block) ? null : { block: loc.block, filter: f };
     }
@@ -445,7 +460,7 @@
     const sightings = new Map();
     for (const hit of U.reader.scan(vocab, { light: true })) {
       const key = keyOf(hit.word);
-      if (reported.has(key)) continue;
+      if (reported.has(key) || inPageFooter(hit.el)) continue;
       const m = U.blocks.measure(hit.el, hit.rect);
       if (!m) continue;
       const edge = m.top <= m.bottom ? 'top' : 'bottom';

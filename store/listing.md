@@ -280,6 +280,14 @@ purposes, or used for credit).
   For both stores. No new permissions. The owner checked the Reddit page with
   the new code before the release. Submitted to Firefox Add-ons on 2026-12-09
   (Firefox and Firefox for Android), no errors or warnings, with the source
-  archive, release notes and notes to reviewers; awaiting review. Chrome Web
-  Store: the owner uploads it once 1.0.6's review is done (1.0.9 has all of
-  1.0.6).
+  archive, release notes and notes to reviewers; published the same day.
+  Chrome Web Store: the owner uploads it once 1.0.6's review is done (1.0.9 has
+  all of 1.0.6).
+- 1.0.10: Skroutz, asked about under the Facebook post. The eye now sees a
+  label with an icon right after it ("Ad ⓘ"), which it took for the start of
+  another word, so the promoted products there were found but never confirmed;
+  and a label the extension finds by itself is no longer learned from, or
+  used in, the page's footer, where Skroutz has "Διαφήμιση" (advertise with us)
+  and the owner's Chrome folded that column of links into a bar
+  (docs/DESIGN.md). For both stores; on the Chrome Web Store it takes the
+  place of 1.0.9 once 1.0.6's review is done. No new permissions.

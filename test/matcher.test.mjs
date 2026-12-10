@@ -60,6 +60,56 @@ test('a separator dot after the label does not hide it', () => {
   assert.deepEqual(find(g).map((h) => h.word), ['Ad']);
 });
 
+// A ring d px across, centred on the line of a word whose ink is inkH tall: with an
+// "i" inside (ⓘ), filled (●), or empty (an O or, taller, a Q).
+function ring(gray, x, y, inkH, d, { inside = 'i', v = 101 } = {}) {
+  const cx = x + d / 2, cy = y + inkH / 2, R = d / 2;
+  for (let py = Math.floor(cy - R - 1); py <= cy + R + 1; py++) {
+    for (let px = Math.floor(x - 1); px <= x + d + 1; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cy, r = Math.hypot(dx, dy);
+      const onRing = Math.abs(r - (R - 0.6)) < 0.7;
+      const stem = Math.abs(dx) < 0.7 && dy > -R * 0.12 && dy < R * 0.5;
+      const dot = Math.abs(dx) < 0.7 && Math.abs(dy + R * 0.42) < 0.7;
+      if (onRing || (inside === 'i' && (stem || dot)) || (inside === 'fill' && r < R - 0.6)) gray[py * W + px] = v;
+    }
+  }
+}
+
+test('an info icon or an emoji after the label does not hide it', () => {
+  // Skroutz: "Ad ⓘ", the icon 12px across, 4px after the word and reaching 1px past
+  // its ink above and below (2026-12-10).
+  const t = label('Ad', 13);
+  const inkH = t.h - 2 * t.pad;
+  for (const [d, gap, inside] of [[inkH + 2, 4, 'i'], [inkH + 3, 4, 'i'], [inkH + 3, 5, 'i'], [inkH + 5, 6, 'i'], [inkH + 2, 4, 'fill'], [inkH + 4, 4, 'fill']]) {
+    const g = scene(248);
+    const w = paint(g, t, 60, 40, 112, 248);
+    ring(g, 60 + w + gap, 40, inkH, d, { inside, v: 112 });
+    assert.deepEqual(find(g).map((h) => h.word), ['Ad'], `${d}px ${inside}, ${gap}px after`);
+  }
+});
+
+test('a round letter or a tall narrow one after the label is still a word', () => {
+  const t = label('Ad', 13);
+  const inkH = t.h - 2 * t.pad;
+  for (const [d, what] of [[inkH, 'an O'], [inkH + 2, 'a Q, or a taller empty ring']]) {
+    const g = scene();
+    const w = paint(g, t, 60, 40);
+    ring(g, 60 + w + 4, 40, inkH, d, { inside: 'none' });
+    assert.equal(find(g).length, 0, what);
+  }
+  // Dense and as wide as tall, but no taller than the word: a bold M.
+  const m = scene();
+  const w1 = paint(m, t, 60, 40);
+  fill(m, 60 + w1 + 4, 40, inkH, inkH, 101);
+  assert.equal(find(m).length, 0, 'a dense letter as tall as the word');
+  // Taller than the word but narrow: a parenthesis, from just above the word's top
+  // to below its baseline.
+  const p = scene();
+  const w2 = paint(p, t, 60, 40);
+  fill(p, 60 + w2 + 4, 39, 2, inkH + 4, 101);
+  assert.equal(find(p).length, 0, 'a tall stroke');
+});
+
 test('an avatar beside the label does not hide it', () => {
   const g = scene();
   fill(g, 12, 20, 40, 40, 90);

@@ -630,6 +630,45 @@ reaches only 24px past where it saw the label, so the eye, looking after the
 reader, found the label too far from the top and gave up. Outlined blocks were
 still outlined, by the reader alone. Now a label the eye sees inside a block
 already marked for that label is that block's, without measuring it again.
+
+*Fifth real site, Skroutz (2026-12-10, the owner's Chrome): nothing hidden, and
+a footer link learned.* Someone asked under the Facebook post about Skroutz, a
+Greek price-comparison shop. Its list of products has promoted ones, with "Ad"
+in a grey pill near the bottom of the card and a circled "i" drawn 4px after
+the word (a glyph of an icon font, 12px across, 1px past the word's ink above
+and below). The extension found "Ad" by itself and the reader put each label in
+its card, but the eye never saw one: it took the icon for the start of another
+word, as in "Ad astra". On a 1:1 capture of the page the old eye finds no label
+and the new one both (scores 0.98 and 0.97). A shape within half an em of the
+word is now no word when it is at least as tall as the word, about as wide as it
+is tall, and either solid (an emoji, a filled icon) or holding something else
+inside (ⓘ, ©). Letters that tall and that wide are outlines with nothing inside
+(O, Q, D, @), and letters reaching above and below the line are narrow.
+
+The same visit, scrolled to the end, learned "Διαφήμιση" from the page's
+footer: a link for advertisers, alone at the bottom of the "Συνεργάτες" column,
+which sits beside three other columns and so is an entry of a list. On
+probation, the eye saw it and folded the column into a bar. A filter the
+extension finds by itself is now neither found nor used in the page's footer:
+a `<footer>` that belongs to no article, aside, main, nav or section (the rule
+browsers use for the footer landmark), or `role="contentinfo"`. Skroutz also
+has a `<footer>` inside its `<main>`, which is not the page's. This is markup,
+not geometry, and it only keeps the extension from learning; it decides nothing
+about built-in filters or the user's own.
+
+Harness: `shop.localhost`, the same layout (in Greek; the icon drawn after
+"Ad"; the footer's columns; a `<footer>` in each card). On the old code the eye
+sees none of the labels on screen, the filter for "Ad" stays on probation, and
+"Διαφήμιση" goes on probation from the footer.
+
+*Not fixed:* the cards of a row in Skroutz's grid are as tall as the tallest,
+so a label low in a card sits at different distances from the card's bottom
+(4–74px on one page). A found filter reaches 24px past the distance seen most
+often, 55px by the distances measured there, and one promoted product in twelve
+was beyond it. The
+brand shelf, a video and products the width of the list, is no entry of a
+list, so it stays.
+
 *Not verified:* any other real site. On Facebook and on a search results page
 with no labelled ads the extension correctly found nothing. *Known gaps:*
 text inside shadow DOM is not read; a comment or caption that consists of the

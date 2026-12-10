@@ -99,7 +99,21 @@ try {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
   }
 
-  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/']]) {
+  // The shop: "Ad" with an icon after it, and "Διαφήμιση" in the page's footer, which
+  // must not become a label. The first looks for a filter run 2 and 6 seconds in.
+  for (const [name, state, done] of [
+    ['shop: finds a filter, not in the footer', 'probation', (t) => touched(t) < 4],
+    [hide ? 'shop: confirms it and removes' : 'shop: confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 0, gone 4/.test(t))],
+  ]) {
+    await go('http://shop.localhost:8377/?discover');
+    const t0 = Date.now();
+    const [ok, text] = await until((t) => Date.now() - t0 > 7500 && t.includes(`Ad: ${state}`) && done(t) && !/Διαφήμιση/.test(t) && /footer untouched/.test(t));
+    await shot(`discover-${name.split(':')[0]}-${state}.png`);
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
+  }
+
+  for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/'], ['shop', 'http://shop.localhost:8377/']]) {
     await go(url);
     const [, text] = await until((t) => /extension (OK|FAIL|: not here)/.test(t));
     await shot(`${name}.png`);

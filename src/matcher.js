@@ -207,10 +207,71 @@ function inkBox(gray, w, h, bg, x0, x1, y0, y1) {
   return r < 0 ? null : { l, r, t, b };
 }
 
-// Does the word stand alone on its line? A label does ("Ad · ◔"); "Ad astra" and
-// "this Ad" are sentences, "Ads" and "Add" are other words.
+// The shape whose ink was found in `e`: the ink connected to it (8-neighbours, faint
+// edge pixels included so a thin ring stays whole), followed within the columns
+// x0..x1 and a line's height above and below the word. Returns its box, how many
+// pixels it has, and how many ink pixels inside its box belong to something else
+// (the "i" inside a circled i).
+let shapeSeen = new Uint8Array(4096);
+function shapeFrom(gray, w, h, bg, e, x0, x1, y0, y1) {
+  if (x0 < 0) x0 = 0;
+  if (y0 < 0) y0 = 0;
+  if (x1 >= w) x1 = w - 1;
+  if (y1 >= h) y1 = h - 1;
+  const ww = x1 - x0 + 1, wh = y1 - y0 + 1;
+  if (ww < 1 || wh < 1) return null;
+  if (ww * wh > shapeSeen.length) shapeSeen = new Uint8Array(ww * wh);
+  const seen = shapeSeen.fill(0, 0, ww * wh);
+  const isInk = (x, y) => { const d = gray[y * w + x] - bg; return d > INK / 2 || d < -INK / 2; };
+  const stack = [];
+  for (let y = e.t; y <= e.b; y++) {
+    for (let x = e.l; x <= e.r; x++) {
+      if (x < x0 || x > x1 || y < y0 || y > y1 || !isInk(x, y)) continue;
+      seen[(y - y0) * ww + (x - x0)] = 1;
+      stack.push(x, y);
+    }
+  }
+  let l = x1 + 1, r = -1, t = y1 + 1, b = -1, n = 0;
+  while (stack.length) {
+    const y = stack.pop(), x = stack.pop();
+    n++;
+    if (x < l) l = x;
+    if (x > r) r = x;
+    if (y < t) t = y;
+    if (y > b) b = y;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+        const k = (ny - y0) * ww + (nx - x0);
+        if (seen[k] || !isInk(nx, ny)) continue;
+        seen[k] = 1;
+        stack.push(nx, ny);
+      }
+    }
+  }
+  if (r < 0) return null;
+  let inner = 0;
+  for (let y = t + 1; y < b; y++) {
+    for (let x = l + 1; x < r; x++) {
+      const d = gray[y * w + x] - bg;
+      if ((d > INK || d < -INK) && !seen[(y - y0) * ww + (x - x0)]) inner++;
+    }
+  }
+  return { l, r, t, b, n, inner };
+}
+
+// Does the word stand alone on its line? A label does ("Ad · ◔", "Ad ⓘ"); "Ad astra"
+// and "this Ad" are sentences, "Ads" and "Add" are other words.
 //   - the columns right after it must be blank (a letter gap is narrower than a space)
-//   - within half an em on either side there may be a dot or a picture, but not a word
+//   - within half an em on either side there may be a dot, a symbol or a picture, but
+//     not a word
+// A symbol is a shape at least as tall as the word, about as wide as it is tall, and
+// either holding something else inside (the circled "i" Skroutz draws 4px after its
+// "Ad", 2026-12-10; ©) or solid and taller than the word (an emoji, a filled icon).
+// Letters that tall and that wide are outlines with nothing inside (O, Q, D, @);
+// bold capitals that dense (M, H) are no taller than the word; letters reaching
+// above and below the line (parentheses, β, φ) are much narrower than they are tall.
 function standsAlone(gray, w, h, bg, hit, em) {
   const minGap = Math.max(2, Math.round(em * 0.2));
   const reach = Math.round(em * 0.5);
@@ -218,14 +279,22 @@ function standsAlone(gray, w, h, bg, hit, em) {
   const right = hit.x + hit.w;                       // first column after the word's ink
   if (inkBox(gray, w, h, bg, right + 1, right + minGap - 1, y0, y1)) return false;
 
-  const zones = [[right + minGap, right + reach], [hit.x - reach, hit.x - 2]];
-  for (const [x0, x1] of zones) {
+  const far = Math.round(em * 2);
+  // Each zone with the columns its shape may be followed in, the word's own left out.
+  const zones = [[right + minGap, right + reach, right + 1, right + far], [hit.x - reach, hit.x - 2, hit.x - far, hit.x - 2]];
+  for (const [x0, x1, s0, s1] of zones) {
     const e = inkBox(gray, w, h, bg, x0, x1, y0, y1);
     if (!e) continue;
     if (e.b - e.t + 1 < hit.h * 0.5 && e.r - e.l + 1 < em * 0.3) continue;      // a separator dot
     // Something taller than the line of text — an avatar, an icon, a border — is not a word.
     const over = Math.round(hit.h * 0.6);
     if (inkBox(gray, w, h, bg, e.l, e.r, y0 - over, y0 - 2) && inkBox(gray, w, h, bg, e.l, e.r, y1 + 2, y1 + over)) continue;
+    const s = shapeFrom(gray, w, h, bg, e, s0, s1, y0 - hit.h, y1 + hit.h);
+    if (s) {
+      const sw = s.r - s.l + 1, sh = s.b - s.t + 1;
+      const solid = sh > hit.h && s.n >= sw * sh * 0.65, holds = s.inner >= 2;
+      if (sh >= hit.h && sw >= sh * 0.8 && sw <= sh * 1.25 && (solid || holds)) continue;   // a symbol
+    }
     return false;
   }
   return true;

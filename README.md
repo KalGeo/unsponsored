@@ -108,8 +108,8 @@ Two detectors look for the labels, one judge decides what to hide.
 the tab, finds word-sized blobs of ink, and compares them with the label words
 rendered in the page's own font (`src/templates.js`). A match must agree as a
 whole *and* in its weakest part (so "Ab" is not "Ad"), and must stand alone on
-its line (so "Ad astra" and "Ads" are not labels). It knows nothing about the
-page's markup.
+its line (so "Ad astra" and "Ads" are not labels; a dot, a picture or an icon
+such as ⓘ beside it is fine). It knows nothing about the page's markup.
 
 **The reader** (`src/reader.js`). Reconstructs visible text from layout geometry,
 without a screenshot: it follows SVG `<use>` chains, joins letters split across
@@ -132,7 +132,8 @@ the block.
 The extension ships a short list of the words sites use for paid content, in
 some twenty languages (`packs/vocabulary.json`). On a site it has no filter
 for, it looks for one of those words standing alone near the top or bottom
-edge of an entry in a list. If it finds one, that site gets a filter *on
+edge of an entry in a list, anywhere but the page's footer (where "Advertising"
+is a link for advertisers). If it finds one, that site gets a filter *on
 probation* (`src/discovery.js`):
 
 - On probation the eye decides. A post is touched only after its label has
@@ -167,14 +168,22 @@ Nothing is downloaded or shared for this. Every install works it out alone.
     npm run firefox       # runs those pages in a separate headless Firefox with the extension loaded
     npm run chrome        # the same in a separate headless Chrome
 
-The harness has two layouts, on two host names so each gets its own filters:
+The harness has four layouts, each on its own host name so each gets its own
+filters:
 
 - `http://feed.localhost:8377/` — a feed that paints its labels the way Facebook
   does (SVG chain, decoys), label at the **top** of each post, plus a side section.
 - `http://grid.localhost:8377/` — a three-column grid of cards with a plain-text
   "Promoted" at the **bottom** of each sponsored card, in a different font.
+- `http://column.localhost:8377/` — a post's own page laid out the way Reddit
+  lays one out: ads between the post and its comments, among the comments and
+  among the related posts at the side.
+- `http://shop.localhost:8377/` — a shop's products laid out the way Skroutz lays
+  them out, in Greek: "Ad" in a pill near the bottom of a card with an ⓘ icon
+  after it, and "Διαφήμιση" in the page's footer, which is not a label
+  (`?discover` to have the extension find "Ad" by itself).
 
-Both plant the label word where it must not count (inside a sentence, split
+All plant the label word where it must not count (inside a sentence, split
 across elements, at the wrong edge, inside a picture). Each page reports two
 things in the box at its bottom-left corner:
 
@@ -196,9 +205,10 @@ happened to the ads.
 
 `npm run firefox` needs geckodriver (it ships with Firefox's snap). It starts a
 Firefox of its own with a throwaway profile, loads the extension as a temporary
-add-on, and checks five things: the extension finds the grid's filter by
-itself, confirms it on the second visit, passes the feed and the grid, and
-keeps the screen still on `virtual.html` (http://virtual.localhost:8377/), a
+add-on, and checks that the extension finds the grid's and the shop's filters
+by itself and confirms them on the second visit (learning nothing from the
+shop's footer), passes the feed, the grid, the column and the shop, and keeps
+the screen still on `virtual.html` (http://virtual.localhost:8377/), a
 feed laid out the way m.facebook.com's is: it counts every post at a height it
 computed itself and swaps posts far above the screen for spacers that high, so
 a post the extension removed would make the page jump. The page scrolls itself
