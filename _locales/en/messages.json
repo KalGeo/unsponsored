@@ -1,0 +1,392 @@
+{
+  "lang": {
+    "message": "en"
+  },
+  "what": {
+    "message": "Works beside your ad blocker"
+  },
+  "accessTitle": {
+    "message": "Not working yet."
+  },
+  "accessText": {
+    "message": "To hide sponsored posts, it needs access to the pages you open. It only checks them for labels such as “Sponsored”, on this device, and sends nothing anywhere."
+  },
+  "allowAll": {
+    "message": "Allow on all sites"
+  },
+  "modeLegend": {
+    "message": "A sponsored post is"
+  },
+  "modeHide": {
+    "message": "Removed"
+  },
+  "modeCollapse": {
+    "message": "Folded to a bar"
+  },
+  "modeHighlight": {
+    "message": "Outlined"
+  },
+  "modeOff": {
+    "message": "Left alone"
+  },
+  "wordsLegend": {
+    "message": "Also hide posts with"
+  },
+  "wordPlaceholder": {
+    "message": "A word or a name"
+  },
+  "wordAdd": {
+    "message": "Hide"
+  },
+  "forLabel": {
+    "message": "For"
+  },
+  "forWeek": {
+    "message": "A week"
+  },
+  "forMonth": {
+    "message": "A month"
+  },
+  "forAlways": {
+    "message": "Always"
+  },
+  "leftAlways": {
+    "message": "always"
+  },
+  "leftDay": {
+    "message": "1 day"
+  },
+  "leftDays": {
+    "message": "$1 days"
+  },
+  "leftHour": {
+    "message": "1 hour"
+  },
+  "leftHours": {
+    "message": "$1 hours"
+  },
+  "wordRemove": {
+    "message": "Stop hiding “$1”"
+  },
+  "wordsHint": {
+    "message": "Capitals and accents don’t matter, and longer words that start with it count too: “elect” also hides election and elections."
+  },
+  "siteLegend": {
+    "message": "This site"
+  },
+  "worksOn": {
+    "message": "Works on"
+  },
+  "fbAppBanner": {
+    "message": "Hide the “Open app” banner"
+  },
+  "fbMessenger": {
+    "message": "Open Messenger in the browser"
+  },
+  "fbHomeScreen": {
+    "message": "Home-screen icon opens in Firefox"
+  },
+  "fbSelect": {
+    "message": "Select and copy text"
+  },
+  "fbVideoBar": {
+    "message": "A bar under reels"
+  },
+  "labelsLegend": {
+    "message": "Labels on this site"
+  },
+  "tabLegend": {
+    "message": "This tab"
+  },
+  "soFarLegend": {
+    "message": "So far"
+  },
+  "seeWhere": {
+    "message": "See where"
+  },
+  "more": {
+    "message": "More"
+  },
+  "forget": {
+    "message": "Forget what was learned on this site"
+  },
+  "extraWordsLabel": {
+    "message": "Other words that mark a sponsored post"
+  },
+  "extraWordsPlaceholder": {
+    "message": "comma-separated, e.g. Advert, Paid"
+  },
+  "footer": {
+    "message": "Nothing leaves your browser. No account, no server."
+  },
+  "saidConfirmed": {
+    "message": "hidden"
+  },
+  "saidRejected": {
+    "message": "not ads here"
+  },
+  "saidAsking": {
+    "message": "asking you on the page"
+  },
+  "srcBuiltin": {
+    "message": "built in"
+  },
+  "srcMine": {
+    "message": "yours"
+  },
+  "srcList": {
+    "message": "from a list · $1"
+  },
+  "srcFound": {
+    "message": "found here · $1"
+  },
+  "bannersToo": {
+    "message": "banners too"
+  },
+  "bannersNot": {
+    "message": "not banners"
+  },
+  "ansHide": {
+    "message": "Hide them"
+  },
+  "ansNotAds": {
+    "message": "Not ads"
+  },
+  "ansLeaveBanners": {
+    "message": "Leave banners"
+  },
+  "ansHideBanners": {
+    "message": "Hide banners too"
+  },
+  "labelPlain": {
+    "message": "“$1”"
+  },
+  "labelAtBottom": {
+    "message": "“$1” at the bottom"
+  },
+  "labelAtTop": {
+    "message": "“$1” at the top"
+  },
+  "postsOne": {
+    "message": "1 sponsored post"
+  },
+  "postsMany": {
+    "message": "$1 sponsored posts"
+  },
+  "sitesOne": {
+    "message": "1 site"
+  },
+  "sitesMany": {
+    "message": "$1 sites"
+  },
+  "caughtOn": {
+    "message": "caught on $1."
+  },
+  "tabOne_hide": {
+    "message": "sponsored post removed in this tab"
+  },
+  "tabMany_hide": {
+    "message": "sponsored posts removed in this tab"
+  },
+  "tabOne_collapse": {
+    "message": "sponsored post folded in this tab"
+  },
+  "tabMany_collapse": {
+    "message": "sponsored posts folded in this tab"
+  },
+  "tabOne_highlight": {
+    "message": "sponsored post outlined in this tab"
+  },
+  "tabMany_highlight": {
+    "message": "sponsored posts outlined in this tab"
+  },
+  "tabOne_found": {
+    "message": "sponsored post found in this tab"
+  },
+  "tabMany_found": {
+    "message": "sponsored posts found in this tab"
+  },
+  "tabWordsOne": {
+    "message": "post with your words in this tab"
+  },
+  "tabWordsMany": {
+    "message": "posts with your words in this tab"
+  },
+  "noteOff": {
+    "message": "Off on this site. Turn it back on above."
+  },
+  "noteNone": {
+    "message": "No sponsored posts on this site yet."
+  },
+  "noteNothing": {
+    "message": "Nothing to do on this site."
+  },
+  "noteLabels": {
+    "message": "Posts labelled $1."
+  },
+  "noteReload": {
+    "message": "Reload this page to start here."
+  },
+  "noteNA": {
+    "message": "Not available on this page."
+  },
+  "optionsTitle": {
+    "message": "Unsponsored settings"
+  },
+  "fbAppBannerNote": {
+    "message": "The bar at the bottom of the page that asks you to open the Facebook app."
+  },
+  "fbMessengerNote": {
+    "message": "Your messages open here, in Facebook’s computer version, instead of asking for the Messenger app."
+  },
+  "fbHomeScreenNote": {
+    "message": "Facebook added to your home screen opens in a Firefox tab, not in a window of its own. If you added it before, remove the icon and add it again from Firefox’s menu."
+  },
+  "fbSelectNote": {
+    "message": "Facebook does not let you select the text of a post. With this on, press and hold on it to select as much as you like, then copy. Comments have their own Copy in Facebook’s menu when you press and hold on them."
+  },
+  "fbVideoBarNote": {
+    "message": "Shows how far a reel has played. Hold your finger on it and move it, to go back or forward."
+  },
+  "optionsFooter": {
+    "message": "Switching it off for one site, and what it found there, are in the popup: tap Unsponsored in the menu."
+  },
+  "caughtTitle": {
+    "message": "What Unsponsored caught"
+  },
+  "caughtNote": {
+    "message": "Counted on this device only: nothing is sent anywhere, and nothing is counted in a private window. A post counts each time a page shows it, so the same post seen on two visits counts twice."
+  },
+  "caughtSummary": {
+    "message": "$1 on $2, since $3."
+  },
+  "caughtNothing": {
+    "message": "Nothing caught yet."
+  },
+  "clearCount": {
+    "message": "Clear the count"
+  },
+  "clearSure": {
+    "message": "Click again to clear"
+  },
+  "welcomeOff": {
+    "message": "Unsponsored is not working yet"
+  },
+  "welcomeOn": {
+    "message": "Unsponsored is on"
+  },
+  "welcomeAsk": {
+    "message": "To hide sponsored posts, it has to read the pages you open. Until you allow that, it can do nothing."
+  },
+  "welcomeLocal": {
+    "message": "Nothing leaves your device."
+  },
+  "welcomeReload": {
+    "message": "Reload any page you have open, and it starts."
+  },
+  "done": {
+    "message": "Done"
+  },
+  "actionNotWorking": {
+    "message": "Unsponsored is not working yet: click to allow it"
+  },
+  "barHidden": {
+    "message": "post hidden · Show"
+  },
+  "barNotAd": {
+    "message": "Not an ad"
+  },
+  "barStop": {
+    "message": "Stop hiding"
+  },
+  "barZone": {
+    "message": "96"
+  },
+  "askItemA": {
+    "message": "Is this an ad?\nFor every “"
+  },
+  "askItemB": {
+    "message": "”  like it here."
+  },
+  "askBannerA": {
+    "message": "Is this an ad?\nFor every banner with “"
+  },
+  "askBannerB": {
+    "message": "”  here."
+  },
+  "askFurtherB": {
+    "message": "”  this far from the edge here."
+  },
+  "yes": {
+    "message": "Yes"
+  },
+  "no": {
+    "message": "No"
+  },
+  "bubbleTitle": {
+    "message": "Hide posts with “$1”?"
+  },
+  "bubbleNote": {
+    "message": "With any capitals or accents, and longer words that start with it. On every site."
+  },
+  "bubbleHide": {
+    "message": "Hide them"
+  },
+  "bubbleNotNow": {
+    "message": "Not now"
+  },
+  "menuHide": {
+    "message": "Hide posts with “%s” $1"
+  },
+  "spanWeek": {
+    "message": "for a week"
+  },
+  "spanMonth": {
+    "message": "for a month"
+  },
+  "spanAlways": {
+    "message": "for good"
+  },
+  "noteHidden": {
+    "message": "Posts with “$1” are hidden $2."
+  },
+  "noteBad": {
+    "message": "Select a word or a name to hide: up to four words."
+  },
+  "noteHereOne": {
+    "message": "1 hidden on this page."
+  },
+  "noteHereMany": {
+    "message": "$1 hidden on this page."
+  },
+  "noteNoneHere": {
+    "message": "None on this page: only posts and list items with it go."
+  },
+  "noteAddress": {
+    "message": "Not on this page: its address has the word."
+  },
+  "noteOffHere": {
+    "message": "Unsponsored is off on this site, so here they stay."
+  },
+  "noteLeftAlone": {
+    "message": "Sponsored posts are set to “Left alone”, so they stay."
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "wordsHowMenu": {
+    "message": "From a page: select a word, right-click it, “Hide posts with…”."
+  },
+  "wordsHowPhone": {
+    "message": "From a page: select a word in a post."
+  },
+  "qOpen": {
+    "message": "“"
+  },
+  "qClose": {
+    "message": "”"
+  }
+}

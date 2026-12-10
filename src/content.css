@@ -1,5 +1,6 @@
 /* What happens to a block marked data-unsponsored="ad" depends on the mode set on
-   <html>, and on whether its filter is still on probation (data-unsponsored-state). */
+   <html>, and on whether the user is being asked about it (data-unsponsored-state:
+   "ask" or "confirmed"). */
 
 /* The browser's own scroll anchoring must not hold on to something inside a marked
    block: a caption or a bar moves what is inside, and Chrome then moved the whole page
@@ -12,6 +13,12 @@
 /* Facebook's "Open app" bar at the bottom of the mobile site (content.js). */
 [data-unsponsored-banner] {
   display: none !important;
+}
+/* What the page stacks over that bar sits as high as the bar is: a group's "Join group"
+   (.above-bottom, bottom: 67px, the bar's height; the owner's phone, 2026-12-10). With
+   the bar gone it goes down to the edge of the screen, and back up when the bar is shown. */
+html:has(.fixed-container.bottom[data-unsponsored-banner]) .fixed-container.above-bottom {
+  bottom: 0 !important;
 }
 
 /* Facebook's own bar under a reel, faint while it plays, where the extension's bar takes
@@ -29,6 +36,10 @@ html[data-unsponsored-select] .native-text * {
   pointer-events: auto !important;
 }
 
+/* What these rules write is English. In a browser in another language the content
+   script sets the --unsponsored-* properties on <html> to that language's words
+   (_locales; localize in content.js), and the English here is only the fallback. */
+
 /* ---- outline: for checking ---- */
 
 html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"] {
@@ -44,8 +55,77 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
   color: #fff;
   background: #e02424;
 }
+html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-word]::before {
+  content: "Unsponsored \25B8  " attr(data-unsponsored-word);
+}
 
-/* ---- bar: "collapse" mode, and any filter on probation in "remove" mode ----
+/* ---- asking: a block the extension is not sure about, in every mode ----
+   The owner asked for it (2026-12-10): what the extension is not sure about waits for
+   the user to say, and stays as it is until then. So the block stays as the site drew
+   it, outlined, with a question across its top: the block's own ::before, first in
+   its box. In a grid it takes a row across every column; in a row of a flex box
+   (data-unsponsored-row, set in content.js) a row of its own, the box allowed to wrap.
+   The two answers are a picture at the right end of the strip, "Yes" then "No"
+   (ANSWER in content.js); the answer holds for every block like this on the site. */
+
+html [data-unsponsored="ad"][data-unsponsored-state="ask"] {
+  outline: 2px dashed rgba(127, 127, 127, 0.75) !important;
+  outline-offset: -2px !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-row] {
+  flex-wrap: wrap !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"]::before {
+  content: var(--unsponsored-ask-a, "Is this an ad?\A For every \201C") attr(data-unsponsored-label) var(--unsponsored-ask-b, "\201D  like it here.") !important;
+  display: block !important;
+  position: static !important;
+  order: -1 !important;
+  flex: none !important;
+  grid-column: 1 / -1 !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 4px 108px 4px 32px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font: 12px/16px system-ui, sans-serif !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+  text-transform: none !important;
+  white-space: pre-line !important;
+  overflow: hidden !important;
+  color: inherit !important;
+  opacity: 1 !important;
+  cursor: default !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%2316181D'/%3E%3Crect x='12' y='38' width='104' height='52' rx='26' fill='%23F4F5F7'/%3E%3Cpath d='M27 101 L101 27' stroke='%2316181D' stroke-width='36' stroke-linecap='round'/%3E%3Cpath d='M26.5 101.5 L101.5 26.5' stroke='%23FFD43B' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 8px 50% / 16px 16px, var(--unsponsored-answers, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='94' height='26' viewBox='0 0 94 26'%3E%3Crect width='44' height='26' rx='7' fill='%231D4ED8'/%3E%3Ctext x='22' y='17.5' font-family='system-ui, sans-serif' font-size='13' font-weight='600' fill='%23fff' text-anchor='middle'%3EYes%3C/text%3E%3Crect x='50' width='44' height='26' rx='7' fill='%234B5563'/%3E%3Ctext x='72' y='17.5' font-family='system-ui, sans-serif' font-size='13' font-weight='600' fill='%23fff' text-anchor='middle'%3ENo%3C/text%3E%3C/svg%3E")) no-repeat right 6px center / 94px 26px, rgba(127, 127, 127, 0.18) !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-row]::before {
+  flex: 0 0 100% !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-ask="banner"]::before {
+  content: var(--unsponsored-ask-banner-a, "Is this an ad?\A For every banner with \201C") attr(data-unsponsored-label) var(--unsponsored-ask-banner-b, "\201D  here.") !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-ask="further"]::before {
+  content: var(--unsponsored-ask-a, "Is this an ad?\A For every \201C") attr(data-unsponsored-label) var(--unsponsored-ask-further-b, "\201D  this far from the edge here.") !important;
+}
+/* A block with a shadow root draws its inside itself: the question is laid over its top. */
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-shadow] {
+  position: relative !important;
+}
+html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-shadow]::before {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1 !important;
+}
+
+/* ---- bar: "collapse" mode, for what is decided ----
    The bar is the block's own ::before and ::after, laid out side by side. Nothing
    is inserted into the page, which frameworks do not forgive. A click on the right
    end means "not an ad" (NOT_AD_ZONE in content.js); anywhere else shows the block.
@@ -53,8 +133,7 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
    its style attribute, as m.facebook.com does) gets its way: a bar left behind would
    be a box the feed no longer counts, and the page would jump (2026-12-06). */
 
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]),
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
   display: flex !important;
   flex-flow: row nowrap !important;
   justify-content: flex-start !important;
@@ -64,13 +143,11 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-stat
   min-height: 0 !important;
   cursor: pointer !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open]) > *,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open]) > * {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]) > * {
   display: none !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open])::before,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
-  content: "\201C" attr(data-unsponsored-label) "\201D  post hidden \00B7  Show" !important;
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
+  content: var(--unsponsored-q1, "\201C") attr(data-unsponsored-label) var(--unsponsored-q2, "\201D") "  " var(--unsponsored-bar, "post hidden \00B7  Show") !important;
   display: block !important;
   position: static !important;
   flex: 1 1 auto !important;
@@ -87,25 +164,13 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-stat
   /* The mark (icons/icon-small.svg), inline: nothing is fetched. */
   background: rgba(127, 127, 127, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%2316181D'/%3E%3Crect x='12' y='38' width='104' height='52' rx='26' fill='%23F4F5F7'/%3E%3Cpath d='M27 101 L101 27' stroke='%2316181D' stroke-width='36' stroke-linecap='round'/%3E%3Cpath d='M26.5 101.5 L101.5 26.5' stroke='%23FFD43B' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 10px 50% / 18px 18px !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
-  content: "Unsponsored is trying \201C" attr(data-unsponsored-label) "\201D  on this site \00B7  Show" !important;
-}
-/* In remove mode the bar is there only while the label is on trial. It says what
-   comes next, so it does not look like something to act on (the owner, on Skroutz,
-   2026-12-10: what am I meant to do with this bar?). */
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
-  content: "Unsponsored is trying \201C" attr(data-unsponsored-label) "\201D  on this site \00B7  Show\A After a few more sightings, ads like this disappear without a bar." !important;
-  white-space: pre-line !important;
-}
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-open])::after,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-state="probation"]:not([data-unsponsored-open])::after {
-  content: "Not an ad" !important;
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
+  content: var(--unsponsored-not-ad, "Not an ad") !important;
   display: block !important;
   position: static !important;
-  flex: 0 0 96px !important;
+  flex: 0 0 var(--unsponsored-zone, 96px) !important;
   box-sizing: border-box !important;
-  width: 96px !important;
+  width: var(--unsponsored-zone, 96px) !important;
   height: auto !important;
   margin: 4px 0 !important;
   padding: 7px 0 !important;
@@ -116,14 +181,18 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-stat
   opacity: 0.8 !important;
   background: rgba(127, 127, 127, 0.16) !important;
 }
+/* A post hidden for one of the user's own words (words.js) says so, and its right end
+   stops hiding that word, everywhere. */
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-word]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
+  content: var(--unsponsored-stop, "Stop hiding") !important;
+}
 
 /* A block with a shadow root (data-unsponsored-shadow, set in content.js) draws its own
    inside, which the rules above cannot hide child by child. Seen on Reddit on
    2026-12-05: the bar was squeezed into a narrow column beside the post, which still
    showed. There the block is one bar high, its inside unseen and cut off, and the two
    halves of the bar are laid over it. */
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]),
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
   display: block !important;
   position: relative !important;
   box-sizing: border-box !important;
@@ -133,8 +202,7 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shad
   overflow: hidden !important;
   visibility: hidden !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open])::before,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open])::before {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
   position: absolute !important;
   top: 4px !important;
   left: 0 !important;
@@ -145,8 +213,7 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shad
   text-overflow: ellipsis !important;
   visibility: visible !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-open])::after,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-shadow][data-unsponsored-state="probation"]:not([data-unsponsored-open])::after {
+html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
   position: absolute !important;
   top: 4px !important;
   right: 0 !important;
@@ -178,8 +245,8 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored
    Beside other cards (data-unsponsored-beside, set in content.js) a box left behind
    would be a hole in the row, so there the block goes entirely and the cards close up. */
 
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]),
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * {
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]),
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * {
   flex: none !important;
   height: 1px !important;
   min-height: 0 !important;
@@ -190,10 +257,10 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored
   overflow: hidden !important;
   visibility: hidden !important;
 }
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * {
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * {
   display: block !important;
 }
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="probation"]) > * > *,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-beside]:not([data-unsponsored-state="probation"]) {
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * > *,
+html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-beside]:not([data-unsponsored-state="ask"]) {
   display: none !important;
 }

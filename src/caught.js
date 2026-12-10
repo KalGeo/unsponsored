@@ -1,16 +1,16 @@
 // The count of sponsored posts caught, site by site (kept by the service worker).
 const $ = (id) => document.getElementById(id);
-const num = (n) => n.toLocaleString('en');
-const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+const num = (n) => n.toLocaleString(LANG);   // i18n.js
+const plural = (n, one, many) => (n === 1 ? t(one) : t(many, num(n)));
 
 async function show() {
   const { caught } = await chrome.storage.local.get({ caught: null });
   const sites = Object.entries((caught && caught.sites) || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const total = sites.reduce((a, [, n]) => a + n, 0);
-  const since = caught && caught.since ? new Date(caught.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const since = caught && caught.since ? new Date(caught.since).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('summary').textContent = total
-    ? `${plural(total, 'sponsored post', 'sponsored posts')} on ${plural(sites.length, 'site', 'sites')}, since ${since}.`
-    : 'Nothing caught yet.';
+    ? t('caughtSummary', plural(total, 'postsOne', 'postsMany'), plural(sites.length, 'sitesOne', 'sitesMany'), since)
+    : t('caughtNothing');
   const body = $('sites').tBodies[0];
   body.textContent = '';
   const top = sites.length ? sites[0][1] : 1;
@@ -34,14 +34,14 @@ let armed = 0;
 $('clear').addEventListener('click', async () => {
   const button = $('clear');
   if (!armed) {
-    button.textContent = 'Click again to clear';
+    button.textContent = t('clearSure');
     button.className = 'sure';
-    armed = setTimeout(() => { armed = 0; button.textContent = 'Clear the count'; button.className = ''; }, 4000);
+    armed = setTimeout(() => { armed = 0; button.textContent = t('clearCount'); button.className = ''; }, 4000);
     return;
   }
   clearTimeout(armed);
   armed = 0;
-  button.textContent = 'Clear the count';
+  button.textContent = t('clearCount');
   button.className = '';
   await chrome.runtime.sendMessage({ type: 'clear-caught' });
   show();

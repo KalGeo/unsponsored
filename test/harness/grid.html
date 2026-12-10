@@ -21,6 +21,13 @@
     ?rows       the cards sit side by side in rows that scroll sideways, the rows
                 stacked down the page (the way Wolt lists restaurants): the label
                 belongs to its card, not to the whole row
+    ?words      the user's own words (words.js): the page sets one, "Sport", which is
+                on three cards and in the menu at the top; only the cards go
+    ?words&menu  no word set: the page selects "bakery" in a card's title, which offers
+                nothing on a computer, then does what the right-click menu's "Hide
+                posts with…" does (a dev command); two cards have it, and the driver
+                clicks "Undo" in the note that comes up
+    ?words&clear  sets no word (what the steps after these expect)
 -->
 <style>
   html { background: #fafaf7; }
@@ -134,6 +141,35 @@
   // the label's bottom is 12px above the card's bottom edge).
   const FILTERS = [{ v: 1, site: location.hostname, label: 'Promoted', edge: 'bottom', reach: 50, scope: 'item', sizes: [12] }];
 
+  if (q.has('words')) {
+    const said = q.has('menu') ? 'bakery' : 'sport';
+    Harness.dev({ cmd: 'set', values: { words: q.has('menu') || q.has('clear') ? [] : [{ word: 'Sport', until: 0, added: Date.now() }] } });
+    const truth = [...document.querySelectorAll('article.card')].filter((b) => new RegExp(`(^|[^a-z])${said}`, 'i').test(b.textContent));
+    if (q.has('menu')) {
+      // As a person selects a word, then right-clicks it and chooses "Hide posts with…".
+      setTimeout(() => {
+        const h2 = [...document.querySelectorAll('article.card h2')].find((h) => /bakery/i.test(h.textContent));
+        h2.scrollIntoView({ block: 'center' });
+        const text = h2.firstChild, at = text.data.toLowerCase().indexOf('bakery');
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 6);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        setTimeout(() => Harness.dev({ cmd: 'menu', text: ` ${getSelection().toString()}, ` }), 2000);
+      }, 1500);
+    }
+    setInterval(() => {
+      const A = 'data-unsponsored';
+      const look = (b) => ({ marked: b.hasAttribute(`${A}-word`), gone: getComputedStyle(b).display === 'none' || b.getBoundingClientRect().height <= 1, bar: /stop hiding/i.test(getComputedStyle(b, '::after').content) });
+      const w = truth.map(look);
+      const wrong = [...document.querySelectorAll(`[${A}-word]`)].filter((b) => !truth.includes(b));
+      const offer = document.querySelector(`[${A}-offer]`), note = document.querySelector(`[${A}-note]`);
+      document.getElementById('result').textContent = `words — posts ${truth.length}: marked ${w.filter((x) => x.marked).length}, bars ${w.filter((x) => x.marked && x.bar).length}, gone ${w.filter((x) => x.marked && x.gone).length} — wrong ${wrong.length}${q.has('menu') ? ` — offer ${offer ? 'open' : 'closed'} — note ${note ? 'open' : 'closed'}` : ''}`;
+    }, 700);
+    return;
+  }
+
   if (q.has('discover') || q.has('all') || q.has('none')) {
     // Nothing is installed. The page only watches what the extension does by itself.
     window.__harness = { watch: () => Harness.watch(truth) };
@@ -141,7 +177,7 @@
     setInterval(async () => {
       const w = await Harness.watch(truth);
       document.getElementById('result').textContent =
-        `${w.entries.map((e) => `${e.label}: ${e.state}`).join(', ') || 'no filter'} — ads ${w.ads.length}: bars ${w.bars}, gone ${w.gone}, untouched ${w.untouched} — wrong ${w.wrong.length}`;
+        `${w.entries.map((e) => `${e.label}: ${e.state}`).join(', ') || 'no filter'} — ads ${w.ads.length}: asks ${w.asks}, bars ${w.bars}, gone ${w.gone}, untouched ${w.untouched} — wrong ${w.wrong.length}`;
     }, 700);
     return;
   }

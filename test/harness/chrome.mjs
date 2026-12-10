@@ -83,34 +83,83 @@ try {
   await dev({ cmd: 'set', values: { mode } });
   await sleep(500);
 
-  // With nothing installed, the extension has to find the grid's filter by itself.
+  // An answer as a person gives one: a real click on "Yes" or "No" (the extension
+  // takes none from the page itself). Measured twice: the first look may scroll.
+  const click = async ({ x, y }) => {
+    await page('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  };
+  const answer = async (yes) => {
+    if (!(await run(`Harness.answerPoint(${yes})`))) return false;
+    await sleep(400);
+    await click(await run(`Harness.answerPoint(${yes})`));
+    await sleep(1500);
+    return true;
+  };
+  // With nothing installed, the extension has to find the grid's filter by itself. It
+  // hides nothing on its own: it asks about the cards the eye has seen, and the answer,
+  // a real click on "Yes" or "No", holds for the site.
   const touched = (text) => /wrong 0/.test(text) && +(/untouched (\d+)/.exec(text) || [])[1];
-  // In remove mode a filter on probation folds to bars; a confirmed one removes.
   const hide = mode === 'hide';
-  for (const [name, state, done, before] of [
-    ['finds a filter', 'probation', (t) => touched(t) < 4],
-    [hide ? 'confirms it and removes' : 'confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 0, gone 4/.test(t))],
+  const slug = (name) => name.replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '');
+  const asking = (t) => /asks [1-9]/.test(t) && /wrong 0/.test(t);
+  for (const step of [
+    { name: 'finds a filter and asks; "No"', query: '?discover', test: (t) => t.includes('Promoted: probation') && asking(t), answer: false },
+    { name: 'after "No" leaves them alone', query: '?discover', test: (t) => t.includes('Promoted: rejected') && /asks 0, bars 0, gone 0, untouched 4/.test(t) },
+    { name: 'forgotten, finds it and asks again; "Yes"', query: '?discover&fresh', test: (t) => t.includes('Promoted: probation') && asking(t), answer: true },
+    { name: hide ? 'after "Yes" removes them' : 'after "Yes" marks them', query: '?discover', test: (t) => t.includes('Promoted: confirmed') && touched(t) === 0 && /asks 0/.test(t) && (!hide || /gone 4/.test(t)) },
   ]) {
-    if (before) { await before(); await sleep(500); }
-    await go('http://grid.localhost:8377/?discover');
-    const [ok, text] = await until((t) => t.includes(`Promoted: ${state}`) && done(t));
-    await shot(`discover-${name.split(',')[0].replace(/ /g, '-')}.png`);
+    await go(`http://grid.localhost:8377/${step.query}`);
+    const [ok, text] = await until(step.test);
+    await shot(`discover-${slug(step.name)}.png`);
     failed ||= !ok;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${step.name}: ${text}`);
+    if (ok && 'answer' in step) failed ||= !(await answer(step.answer));
   }
 
-  // The shop: "Ad" with an icon after it, and "Διαφήμιση" in the page's footer, which
-  // must not become a label. The first looks for a filter run 2 and 6 seconds in.
-  for (const [name, state, done] of [
-    ['shop: finds a filter, not in the footer', 'probation', (t) => touched(t) < 4],
-    [hide ? 'shop: confirms it and removes' : 'shop: confirms it', 'confirmed', (t) => touched(t) === 0 && (!hide || /bars 0, gone 4/.test(t))],
+  // The shop: "Ad" with an icon after it, at the bottom of the cards and at the top of
+  // a shelf, and "Διαφήμιση" in the page's footer, which must not become a label. The
+  // first looks for a filter run 2 and 6 seconds in. The top is looked for once the
+  // bottom is confirmed. Then a sponsor's banner over the list, and the front page,
+  // where the label is further from the bottom than the filter reaches: each is asked
+  // about on its own, and "Yes" holds for every one like it.
+  const both = ['bottom: confirmed', 'top: confirmed'];
+  for (const step of [
+    { name: 'shop: finds "Ad" at the bottom and asks, not in the footer; "Yes"', states: ['bottom: probation'], test: (t) => asking(t) && !/Ad top/.test(t), answer: true },
+    { name: `shop: after "Yes" ${hide ? 'removes' : 'marks'} the cards; finds the top and asks; "Yes"`, states: ['bottom: confirmed', 'top: probation'], test: (t) => touched(t) === 0 && /asks 1,/.test(t) && (!hide || /gone 4/.test(t)), answer: true },
+    { name: `shop: after "Yes" ${hide ? 'removes' : 'marks'} the shelf too`, states: both, test: (t) => touched(t) === 0 && /asks 0/.test(t) && (!hide || /gone 5/.test(t)) },
+    { name: 'shop: asks about the banner over the list; "Yes"', states: both, test: (t) => touched(t) === 0 && /asks 1,/.test(t), answer: true, query: '?discover&banner' },
+    { name: `shop: after "Yes" ${hide ? 'removes' : 'marks'} the banner`, states: both, test: (t) => touched(t) === 0 && /asks 0/.test(t) && (!hide || /gone 6/.test(t)), query: '?discover&banner' },
+    { name: 'shop front page: asks about labels further from the edge; "Yes"', states: ['bottom: confirmed'], test: asking, answer: true, query: '?home&discover' },
+    { name: `shop front page: after "Yes" ${hide ? 'removes' : 'marks'} them all`, states: ['bottom: confirmed'], test: (t) => touched(t) === 0 && /asks 0/.test(t) && (!hide || /gone 8/.test(t)), query: '?home&discover' },
   ]) {
-    await go('http://shop.localhost:8377/?discover');
+    await go(`http://shop.localhost:8377/${step.query || '?discover'}`);
     const t0 = Date.now();
-    const [ok, text] = await until((t) => Date.now() - t0 > 7500 && t.includes(`Ad: ${state}`) && done(t) && !/Διαφήμιση/.test(t) && /footer untouched/.test(t));
-    await shot(`discover-${name.split(':')[0]}-${state}.png`);
+    const [ok, text] = await until((t) => Date.now() - t0 > 7500 && step.states.every((st) => t.includes(`Ad ${st}`)) && step.test(t) && !/Διαφήμιση/.test(t) && /footer untouched/.test(t));
+    await shot(`discover-${slug(step.name)}.png`);
     failed ||= !ok;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${step.name}: ${text}`);
+    if (ok && 'answer' in step) failed ||= !(await answer(step.answer));
+  }
+  // The user's own words: a word set hides the cards that have it, not the menu; a word
+  // selected in a card offers nothing on a computer, the right-click menu's item hides
+  // the cards with it, and a real click on "Undo" in the note shows them again.
+  for (const step of [
+    { name: hide ? 'words: a word hides the cards with it' : 'words: a word marks the cards with it', query: '?words', test: (t) => /posts 3: marked 3/.test(t) && /wrong 0/.test(t) && (!hide || /gone 3/.test(t)) && (mode !== 'collapse' || /bars 3/.test(t)) },
+    { name: 'words: "Hide posts with…" in the right-click menu hides the cards with it', query: '?words&menu', test: (t) => /posts 2: marked 2/.test(t) && /wrong 0/.test(t) && /offer closed — note open/.test(t) && (!hide || /gone 2/.test(t)), undo: true },
+    { name: 'words: "Undo" in the note shows them again', test: (t) => /posts 2: marked 0/.test(t) && /note closed/.test(t) },
+    { name: 'words: none left', query: '?words&clear', test: (t) => /marked 0/.test(t) && /wrong 0/.test(t) },
+  ]) {
+    if (step.query) await go(`http://grid.localhost:8377/${step.query}`);
+    const [ok, text] = await until(step.test);
+    await shot(`words-${slug(step.name)}.png`);
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${step.name}: ${text}`);
+    if (ok && step.undo) {
+      const at = await run(`(() => { const r = document.querySelector('[data-unsponsored-note]').getBoundingClientRect(); return { x: Math.round(r.right - 92), y: Math.round(r.bottom - 28) }; })()`);
+      await click(at);
+      await sleep(1500);
+    }
   }
 
   for (const [name, url] of [['feed', 'http://feed.localhost:8377/'], ['grid', 'http://grid.localhost:8377/'], ['rows', 'http://grid.localhost:8377/?rows'], ['column', 'http://column.localhost:8377/'], ['shop', 'http://shop.localhost:8377/']]) {

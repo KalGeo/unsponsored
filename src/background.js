@@ -2,13 +2,18 @@
 // screenshot and runs the eye on it.
 // Screenshots are processed in memory and discarded; nothing is stored or sent anywhere.
 import { rgbaToGray, look, decodeTemplates } from './matcher.js';
-import { syncBuiltin, addToStore, removeSite, filtersForHost, knownLabels, normLabel, canonSite, applies } from './filters.js';
-import { wordsFor, candidate, blank, observe, notAnAd } from './discovery.js';
+import { syncBuiltin, rekey, addToStore, removeSite, filtersForHost, placements, normLabel, canonSite, applies } from './filters.js';
+import { wordsFor, candidate, blank, observe, notAnAd, notABanner, answered, reachFurther } from './discovery.js';
+import './words.js';
+
+const W = globalThis.Unsponsored.words;
 
 // ---- storage -------------------------------------------------------------------
 // filters:  the store of filters.js. Pages reconfigure when it changes.
 // evidence: what each filter has matched (discovery.js). Changes often; pages ignore it.
 // caught:   { since, sites: { site: posts } }, the count the popup shows. Pages ignore it.
+// words:    the user's own words, [{ word, until, added }] (words.js). Every page hides
+//           the posts that have one; muteFor is the span chosen last.
 
 const read = () => chrome.storage.local.get({ filters: {}, evidence: {}, offSites: [] });
 
@@ -31,15 +36,22 @@ function update(change) {
 
 const pack = async (name) => (await fetch(chrome.runtime.getURL(`packs/${name}.json`))).json();
 
-// Once per service-worker life: load the vocabulary and make the built-in filters
-// match the pack this version ships.
+// Once per service-worker life: load the vocabulary, give filters made by an older
+// version the ids they have now, and make the built-in filters match the pack this
+// version ships.
 let vocabulary = { en: [] };
 let synced = null;
 function ready() {
   synced ||= (async () => {
     const [builtin, vocab] = await Promise.all([pack('builtin'), pack('vocabulary')]);
     vocabulary = vocab.words;
-    await update(async (filters) => ({ filters: await syncBuiltin(filters, builtin.filters) }));
+    await update(async (filters, evidence) => {
+      const moved = await rekey(filters, evidence);
+      const synced = await syncBuiltin(filters, builtin.filters);
+      let orphans = false;                          // what filters no longer there had matched
+      for (const id of Object.keys(evidence)) if (!filters[id]) { delete evidence[id]; orphans = true; }
+      return { filters: moved || synced, evidence: moved || orphans };
+    });
   })().catch((e) => {
     synced = null;
     console.warn('[unsponsored] packs not loaded:', e);
@@ -60,7 +72,7 @@ async function access() {
   const ok = await chrome.permissions.contains(ALL_SITES);
   await chrome.action.setBadgeText({ text: ok ? '' : '!' });
   if (!ok) await chrome.action.setBadgeBackgroundColor({ color: '#d92d20' });
-  await chrome.action.setTitle({ title: ok ? 'Unsponsored' : 'Unsponsored is not working yet: click to allow it' });
+  await chrome.action.setTitle({ title: ok ? 'Unsponsored' : chrome.i18n.getMessage('actionNotWorking') });
   return ok;
 }
 access();
@@ -123,14 +135,86 @@ chrome.storage.local.remove(['discover', 'removeSites']);
 
 // ---- what a page should do -------------------------------------------------------
 
+// vocab: the words to look for. have: those the site has a found filter for at one
+// edge, which may also be a label at the other ({ key: { edges, sizes } }).
 async function filtersFor(host, langs) {
   await ready();
   const { filters: store, offSites } = await read();
-  if (!canonSite(host) || offSites.some((s) => applies(s, host))) return { filters: [], vocab: [] };
-  const known = knownLabels(store, host);
-  const vocab = wordsFor(vocabulary, langs || []).filter((w) => !known.has(normLabel(w)));
-  return { filters: filtersForHost(store, host), vocab };
+  if (offSites.some((s) => applies(s, host))) return { filters: [], vocab: [], have: {}, off: true };
+  if (!canonSite(host)) return { filters: [], vocab: [], have: {} };
+  const known = placements(store, host);
+  const vocab = [], have = {};
+  for (const w of wordsFor(vocabulary, langs || [])) {
+    const p = known.get(normLabel(w));
+    if (p === null) continue;
+    vocab.push(w);
+    if (p) have[normLabel(w)] = p;
+  }
+  return { filters: filtersForHost(store, host), vocab, have };
 }
+
+// The user's own words: added from the popup or from a word selected on a page (a
+// click the browser says the user made: content.js), taken out from the popup or a bar.
+let wordQueue = Promise.resolve();
+function words(change) {
+  const run = wordQueue.then(async () => {
+    const { words: list } = await chrome.storage.local.get({ words: [] });
+    const next = change(list);
+    if (next) await chrome.storage.local.set(next);
+  });
+  wordQueue = run.catch(() => {});
+  return run;
+}
+const mute = ({ word, span }) => words((list) => {
+  const next = W.add(list, word, span);
+  return next && { words: next, muteFor: span };
+});
+// Undo puts back what the word was before, if it was there.
+const unmute = ({ word, prev }) => words((list) => {
+  if (typeof word !== 'string') return null;
+  const next = W.remove(list, word);
+  const back = prev && W.valid(prev.word) && W.key(prev.word) === W.key(word) && W.live([prev]).length ? [{ word: prev.word, until: +prev.until || 0, added: +prev.added || Date.now() }] : [];
+  return { words: back.concat(next) };
+});
+
+// ---- the right-click menu ----
+// The owner's choice (C in the mock-up, 2026-12-10): a word selected in a page, then
+// right-clicked, has "Hide posts with “…” for a week" (the span chosen last). One click
+// hides them, and the page shows a note that changes the span or undoes it. Firefox for
+// Android has no such menu: there the page offers a selected word itself (content.js).
+const MENU = 'hide-word';
+const SPAN_TEXT = { week: 'spanWeek', month: 'spanMonth', always: 'spanAlways' };
+const spanOf = (span) => (span in W.FOR ? span : 'week');
+async function setMenu() {
+  if (!chrome.contextMenus) return;
+  const { muteFor } = await chrome.storage.local.get({ muteFor: 'week' });
+  const title = chrome.i18n.getMessage('menuHide', [chrome.i18n.getMessage(SPAN_TEXT[spanOf(muteFor)])]);
+  await new Promise((done) => chrome.contextMenus.removeAll(done));
+  chrome.contextMenus.create({ id: MENU, title, contexts: ['selection'], documentUrlPatterns: ['http://*/*', 'https://*/*'] }, () => void chrome.runtime.lastError);
+}
+chrome.runtime.onInstalled.addListener(setMenu);
+chrome.runtime.onStartup.addListener(setMenu);
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.muteFor) setMenu(); });
+
+async function menuClicked(info, tab) {
+  if (info.menuItemId !== MENU || !tab || !(tab.id >= 0)) return;
+  // The note goes to the frame the selection is in, or to the page's own when the
+  // extension does not run in that frame (a frame from another site, such as a map:
+  // a click there once did nothing at all, on del.dhl.com in Firefox, 2026-12-10).
+  // The word is added either way: the user asked for it.
+  const ping = (frameId) => chrome.tabs.sendMessage(tab.id, { type: 'word-ping' }, { frameId }).then((ok) => (ok ? frameId : null), () => null);
+  let frame = await ping(info.frameId || 0);
+  if (frame === null && info.frameId) frame = await ping(0);
+  const to = (msg) => (frame === null ? null : chrome.tabs.sendMessage(tab.id, msg, { frameId: frame }).catch(() => null));
+  const word = W.picked(info.selectionText);
+  if (!word) return to({ type: 'word-note', bad: true });
+  const { words: before, muteFor } = await chrome.storage.local.get({ words: [], muteFor: 'week' });
+  const prev = W.live(before).find((e) => W.key(e.word) === W.key(word)) || null;
+  const span = spanOf(muteFor);
+  await mute({ word, span });
+  to({ type: 'word-note', word, span, prev });
+}
+if (chrome.contextMenus) chrome.contextMenus.onClicked.addListener(menuClicked);
 
 // A page saw a vocabulary word standing alone in a list item: put a filter on probation.
 async function found(msg) {
@@ -138,7 +222,21 @@ async function found(msg) {
   const { offSites } = await read();
   const word = wordsFor(vocabulary, Object.keys(vocabulary)).find((w) => w === msg.word);   // only words we ship
   const raw = word && !offSites.some((s) => applies(s, msg.host)) ? candidate(msg.host, word, msg) : null;
-  if (raw) await update(async (filters) => ({ filters: (await addToStore(filters, raw, 'found'))?.changed }));
+  if (!raw) return;
+  await update(async (filters) => {
+    // Only what the site has no answer for yet: a page may report what it saw before it heard of a newer filter.
+    const known = placements(filters, msg.host).get(normLabel(word));
+    if (known === null || (known && known.edges.includes(raw.edge))) return null;
+    return { filters: (await addToStore(filters, raw, 'found'))?.changed };
+  });
+}
+
+// A page's eye saw a found filter's label a little further from its edge than it reaches.
+function farther(msg) {
+  return update((filters) => {
+    const entry = filters[msg.id];
+    return entry && reachFurther(entry, msg.offset, msg.size) ? { filters: true } : null;
+  });
 }
 
 const count = (n) => (Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 1000) : 0);
@@ -160,10 +258,21 @@ function evidence(msg) {
   });
 }
 
-function wrong(id) {
+// The user's answer to a question on a page, or a change of mind in the popup.
+function takeAnswer({ id, kind, yes }) {
+  if (!['item', 'banner', 'further'].includes(kind) || typeof yes !== 'boolean') return Promise.resolve(null);
+  return update((filters, evid) => {
+    const entry = filters[id];
+    if (!entry || !(entry.source === 'found' || entry.source === 'subscribed')) return null;
+    return { evidence: !yes, filters: answered(entry, kind, yes, evid[id] ||= blank()) };
+  });
+}
+
+function wrong(id, banner) {
   return update((filters, evid) => {
     const entry = filters[id];
     if (!entry) return null;
+    if (banner) return { evidence: true, filters: notABanner(entry, evid[id] ||= blank()) };
     const before = entry.state;
     notAnAd(entry, evid[id] ||= blank());
     return { evidence: true, filters: entry.state !== before };
@@ -292,10 +401,14 @@ const isDev = async () => (await chrome.management.getSelf()).installType === 'd
 async function devFilters(list) {
   if (!(await isDev()) || !Array.isArray(list)) return;
   await ready();
-  await update(async (filters) => {
-    let changed = false;
-    for (const raw of list) changed = (await addToStore(filters, raw, 'mine'))?.changed || changed;
-    return { filters: changed };
+  await update(async (filters, evid) => {
+    let changed = false, dropped = false;
+    for (const raw of list) {
+      const r = await addToStore(filters, raw, 'mine');
+      changed ||= !!r?.changed;
+      for (const id of r?.dropped || []) { delete evid[id]; dropped = true; }
+    }
+    return { filters: changed, evidence: dropped };
   });
 }
 
@@ -303,7 +416,7 @@ async function devState(host) {
   if (!(await isDev())) return null;
   const { filters, evidence: evid, offSites } = await read();
   const entries = Object.entries(filters).filter(([, e]) => applies(e.filter.site, host))
-    .map(([id, e]) => ({ id, label: e.filter.label, edge: e.filter.edge, reach: e.filter.reach, source: e.source, state: e.state, enabled: e.enabled, evidence: evid[id] || null }));
+    .map(([id, e]) => ({ id, label: e.filter.label, edge: e.filter.edge, reach: e.filter.reach, source: e.source, state: e.state, enabled: e.enabled, user: !!e.user, banners: e.banners, further: e.further, evidence: evid[id] || null }));
   return { entries, offSites, extension: chrome.runtime.id, home: chrome.runtime.getURL('') };
 }
 
@@ -360,16 +473,22 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     // Nothing is remembered from a private window: what a site showed there leaves no trace.
     case 'found': if (!sender.tab?.incognito) found(msg); return;
     case 'evidence': if (!sender.tab?.incognito) evidence(msg); return;
-    case 'wrong': if (!sender.tab?.incognito) wrong(msg.id); return;
+    case 'farther': if (!sender.tab?.incognito) farther(msg); return;
+    case 'wrong': if (!sender.tab?.incognito) wrong(msg.id, msg.banner === true); return;
+    case 'answer': return sender.tab?.incognito ? undefined : answer(takeAnswer(msg).then(() => true), false);
     case 'caught': if (!sender.tab?.incognito) addCaught(msg.host, msg.n); return;
+    case 'mute': return answer(mute(msg).then(() => true), false);
+    case 'unmute': return answer(unmute(msg).then(() => true), false);
     case 'clear-caught': return answer(tally(() => null).then(() => true), false);   // from the count's page
     case 'forget-found': return answer(forget(msg.site, ['found']).then(() => true), false);   // from the popup
-    case 'env': return answer(isDev().then((dev) => ({ dev, phone: PHONE })), { dev: false, phone: PHONE });
+    case 'env': return answer(isDev().then((dev) => ({ dev, phone: PHONE, menus: !!chrome.contextMenus })), { dev: false, phone: PHONE, menus: !!chrome.contextMenus });
     case 'reload': isDev().then((dev) => { if (dev) chrome.runtime.reload(); }); return;
     case 'dev-filters': devFilters(msg.list); return;
     case 'dev-forget': isDev().then((dev) => { if (dev) forget(msg.site); }); return;
     case 'dev-state': return answer(devState(msg.host), null);
     case 'dev-front': devFront(sender, false); return;
     case 'dev-back': devFront(sender, true); return;
+    // As if the user right-clicked the text and chose the menu's item.
+    case 'dev-menu': isDev().then((dev) => { if (dev && sender.tab) menuClicked({ menuItemId: MENU, selectionText: msg.text, frameId: 'frameId' in msg ? msg.frameId : sender.frameId }, sender.tab); }); return;
   }
 });

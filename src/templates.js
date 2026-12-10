@@ -29,9 +29,12 @@
       return [...set].sort((a, b) => a - b);
     },
 
-    // specs: [{ word, sizes, weights?, family?, italic?, spacing? }]. The optional
-    // fields say how the label's own element paints it; without them the page's
-    // body font and the usual weights are tried.
+    // specs: [{ word, sizes, weights?, family?, italic?, spacing?, light? }]. The
+    // optional fields say how the label's own element paints it; without them the
+    // page's body font and the usual weights are tried. light: the letters are light
+    // on a darker ground, which anti-aliases them otherwise (reader.js, light), so the
+    // word is drawn so too; the template is the same either way: how far each pixel
+    // is from the ground.
     // scale: device pixels per CSS pixel in the screenshot.
     build(specs, scale, family) {
       const canvas = document.createElement('canvas');
@@ -42,6 +45,8 @@
       for (const spec of specs) {
         const { word, sizes } = spec;
         const spacing = `${(spec.spacing || 0) * scale}px`;
+        const [ground, ink] = spec.light ? ['#000', '#fff'] : ['#fff', '#000'];
+        const away = spec.light ? (v) => v : (v) => 255 - v;   // a pixel's distance from the ground
         for (const size of sizes) {
           for (const weight of spec.weights || WEIGHTS) {
             const px = size * scale;
@@ -59,20 +64,20 @@
             for (const rendering of RENDERINGS) {
               for (const fx of SHIFT_X) {
                 for (const fy of SHIFT_Y) {
-                  ctx.fillStyle = '#fff';
+                  ctx.fillStyle = ground;
                   ctx.fillRect(0, 0, cw, ch);
                   ctx.font = font;
                   if ('letterSpacing' in ctx) ctx.letterSpacing = spacing;
                   ctx.textRendering = rendering;
                   ctx.textBaseline = 'alphabetic';
-                  ctx.fillStyle = '#000';
+                  ctx.fillStyle = ink;
                   ctx.fillText(word, 8 + fx, base + fy);
                   const img = ctx.getImageData(0, 0, cw, ch).data;
 
                   let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
                   for (let y = 0; y < ch; y++) {
                     for (let x = 0; x < cw; x++) {
-                      if (255 - img[(y * cw + x) * 4 + 1] > INK) {
+                      if (away(img[(y * cw + x) * 4 + 1]) > INK) {
                         if (x < x0) x0 = x;
                         if (x > x1) x1 = x;
                         if (y < y0) y0 = y;
@@ -87,7 +92,7 @@
                     for (let x = 0; x < w; x++) {
                       const sx = x0 - PAD + x, sy = y0 - PAD + y;
                       if (sx < 0 || sy < 0 || sx >= cw || sy >= ch) continue;
-                      data[y * w + x] = 255 - img[(sy * cw + sx) * 4 + 1];
+                      data[y * w + x] = away(img[(sy * cw + sx) * 4 + 1]);
                     }
                   }
                   const enc = b64(data);
@@ -105,7 +110,7 @@
     },
 
     key(specs, scale, family) {
-      const one = (s) => [s.word, s.sizes.join('.'), (s.weights || []).join('.'), s.family || '', s.italic ? 'i' : '', s.spacing || 0].join(':');
+      const one = (s) => [s.word, s.sizes.join('.'), (s.weights || []).join('.'), s.family || '', s.italic ? 'i' : '', s.spacing || 0, s.light ? 'l' : ''].join(':');
       return `${scale.toFixed(3)}|${family}|${specs.map(one).join(',')}`;
     },
   };

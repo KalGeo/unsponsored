@@ -9,17 +9,28 @@
 // ad vocabulary standing alone in a list item (docs/DESIGN.md §5.3). That look reads
 // text nodes and nothing else: no observer, no screenshot. A word found there is
 // reported to the service worker, which puts a filter on probation; from then on
-// the site is handled like any other, except that a filter on probation hides a
-// block only after the eye has seen its label, and only as a bar.
+// the site is handled like any other, except that a filter on probation hides
+// nothing: it asks. A block whose label the eye has seen gets a question across its
+// top, and the user's answer holds for every block like it on the site, until the
+// user changes it. So do a banner and a label further from its edge than usual.
+//
+// Posts with one of the user's own words (words.js) are hidden the same way, on every
+// site; a word selected and right-clicked is added (background.js), and on a phone a
+// word selected in a post is offered.
 (() => {
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true, words: [], muteFor: 'week' };
+  // What the page is told in the browser's language: Greek in a Greek browser, English
+  // everywhere else (_locales).
+  const T = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String));
   const CAPTURE_GAP = 600;       // ms; the browser allows two captures a second
   const MUTATION_GAP = 2000;     // ms between looks triggered by page changes alone
   const SCROLL_SETTLE = 160;     // ms without scrolling before the eye looks
-  const NOT_AD_ZONE = 104;       // px at the right end of a bar that mean "not an ad" (content.css)
+  const ZONE = +T('barZone') || 96;   // px: the right end of a bar, wide enough for its words (content.css)
+  const NOT_AD_ZONE = ZONE + 8;  // px at the right end of a bar that mean "not an ad" (or "stop hiding" a word)
+  const ANSWER = { right: 6, width: 44, gap: 6 };   // px: the two answers at the right end of a question, "Yes" then "No" (content.css)
   const MAX_OFFSET = 130;        // px from a list item's edge within which a word can be its label (RULES.maxOffset)
   const EYE_TRIES = 3;           // looks at a label on probation before giving up on that block
   const LOAD = Math.random().toString(36).slice(2);   // names this page load in what is reported
@@ -29,6 +40,7 @@
   let byKey = new Map();         // normalised label -> its filters
   let labels = [];               // the words to look for, as written
   let vocab = [];                // vocabulary words this site has no answer for yet
+  let have = {};                 // of those, the ones it has a found filter for: { key: { edges, sizes } }
   let specs = [];                // what the eye should draw (templates.js)
   let active = false;
   let wired = false;
@@ -38,14 +50,38 @@
   const marked = new WeakMap();   // block -> Set of detectors that found it
   const markedList = new Set();   // the same blocks, listable, so marks can be taken back
   const spared = new WeakSet();   // blocks the user said are not ads
+  const proposed = new WeakSet(); // banners the reader found a label in, for the eye to confirm
+  const how = new WeakMap();      // marked block -> what it is to its filter: 'item', 'banner' or 'further'
+  const rows = new WeakSet();     // marked blocks the site lays out as a row of a flex box
   const counted = new WeakSet();  // blocks in the user's count of what was caught
   const styles = new Map();       // normalised label -> Map(signature -> how it is painted)
+  const kinds = new Map();        // normalised label -> widths of the blocks marked for it here
 
   const root = document.documentElement;
   const log = (...a) => console.debug('[unsponsored]', ...a);
   const publish = () => { if (active) root.dataset.unsponsoredStats = JSON.stringify(stats); };
   // Same normalisation as normLabel in filters.js, which this script cannot import.
   const keyOf = (s) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  // What content.css writes on a page is English, with a property on <html> for each
+  // phrase; in a browser in another language they are set to its words, the first time
+  // something on the page is marked. "Yes" and "No" are a picture, drawn here.
+  let localized = false;
+  function localize() {
+    if (localized) return;
+    localized = true;
+    const lang = T('lang');
+    if (!lang || lang === 'en') return;
+    const str = (s) => `"${s.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\A ')}"`;
+    const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const set = (name, value) => root.style.setProperty(`--unsponsored-${name}`, value);
+    for (const [name, key] of [['q1', 'qOpen'], ['q2', 'qClose'], ['bar', 'barHidden'], ['not-ad', 'barNotAd'], ['stop', 'barStop'], ['ask-a', 'askItemA'],
+      ['ask-b', 'askItemB'], ['ask-banner-a', 'askBannerA'], ['ask-banner-b', 'askBannerB'], ['ask-further-b', 'askFurtherB']]) set(name, str(T(key)));
+    set('zone', `${ZONE}px`);
+    const pill = (x, fill, word) => `<rect x="${x}" width="44" height="26" rx="7" fill="${fill}"/><text x="${x + 22}" y="17.5" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">${xml(word)}</text>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="94" height="26" viewBox="0 0 94 26">${pill(0, '#1D4ED8', T('yes'))}${pill(50, '#4B5563', T('no'))}</svg>`;
+    set('answers', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  }
 
   function send(msg) {
     return chrome.runtime.sendMessage(msg).catch((e) => {
@@ -74,13 +110,77 @@
   // makes every other position measured in the same pass stale. So a pass is two
   // steps: place all the labels first, then mark.
   function place(el, rect, word) {
-    for (const f of byKey.get(keyOf(word)) || []) {
+    const fs = byKey.get(keyOf(word)) || [];
+    for (const f of fs) {
       if (f.source === 'found' && inPageFooter(el)) continue;
       const loc = U.blocks.locate(el, rect, f);
-      if (loc) return spared.has(loc.block) ? null : { block: loc.block, filter: f };
+      if (loc) return spared.has(loc.block) ? null : { block: loc.block, filter: f, kind: 'item' };
+    }
+    // Further from its edge than the filter reaches, as far as the eye has seen its
+    // label before (farther): the user is asked about those.
+    for (const f of fs) {
+      if (!(f.further > f.reach) || inPageFooter(el)) continue;
+      const loc = U.blocks.locate(el, rect, { ...f, reach: f.further });
+      if (loc) return spared.has(loc.block) ? null : { block: loc.block, filter: f, kind: 'further' };
     }
     stats.rejected++;
     return null;
+  }
+
+  // Does the user have to say whether this is an ad? A filter on trial asks about every
+  // block it takes. A confirmed one asks about a banner, until the user has said that
+  // banners with its label are ads, and about a block further than it reaches.
+  function asks({ filter: f, kind }) {
+    if (f.state === 'probation') return true;
+    if (kind === 'banner') return f.banners !== true;
+    return kind === 'further';
+  }
+
+  // A label a little further from its edge than its filter reaches. A filter found by
+  // itself reaches 24px past where its label was seen most often, and a site can draw
+  // the same label further from the same edge on another kind of card: on Skroutz's
+  // front page "Ad" sits above the product's name, smaller, 66-115px from the bottom of
+  // the card, and the filter its lists taught reached 40px (2026-12-10). Such a label
+  // (in a list item, nearer that edge than the other, within MAX_OFFSET of it) is
+  // pointed out to the eye, which learns how it is painted from the reader; when the eye
+  // has seen it so, standing alone, in two blocks of the page, the filter is asked to
+  // reach that far (farther; discovery.js, reachFurther). Found filters only.
+  function nearMiss(el, rect, word) {
+    const fs = (byKey.get(keyOf(word)) || []).filter((f) => f.source === 'found' && f.state !== 'rejected' && f.further !== false);
+    if (!fs.length || inPageFooter(el)) return null;
+    const m = U.blocks.measure(el, rect);
+    if (!m || spared.has(m.block)) return null;
+    for (const f of fs) {
+      const off = m[f.edge];
+      if (off > Math.max(f.reach, f.further || 0) && off <= MAX_OFFSET && off <= m[f.edge === 'top' ? 'bottom' : 'top']) return { filter: f, block: m.block, offset: off };
+    }
+    return null;
+  }
+
+  // A banner: an ad that is no entry of a list (blocks.js, banner). Only a filter the
+  // extension found and has confirmed on this site takes one, unless the user said a
+  // banner it took was not an ad; and only when the reader and the eye both see the
+  // label standing alone there: the reader in the page's text (read), then the eye in
+  // the picture (look). The eye alone took a box of text in which "Ad" was the first
+  // word of a line for a banner (the harness's own result line, 2026-12-10).
+  function bannerFor(el, rect, word) {
+    if (inPageFooter(el)) return null;
+    for (const f of byKey.get(keyOf(word)) || []) {
+      if (f.source !== 'found' || f.state !== 'confirmed' || f.banners === false) continue;
+      const block = U.blocks.banner(el, rect, f.edge, f.reach);
+      if (block) return spared.has(block) ? null : { block, filter: f, kind: 'banner' };
+    }
+    return null;
+  }
+
+  const far = new Map();   // filter id -> Map(block -> offset) where the eye saw its label beyond its reach
+  function farther(n, size) {
+    let seen = far.get(n.filter.id);
+    if (!seen) far.set(n.filter.id, seen = new Map());
+    seen.set(n.block, n.offset);
+    if (seen.size < 2) return;
+    send({ type: 'farther', id: n.filter.id, offset: Math.max(...seen.values()), size }).catch(() => {});
+    seen.clear();
   }
 
   // A label the eye sees inside a block already marked for that label is that block's.
@@ -92,20 +192,29 @@
     if (!block || !marked.has(block)) return null;
     const id = block.getAttribute(`${A}-filter`);
     const filter = (byKey.get(keyOf(word)) || []).find((f) => f.id === id);
-    return filter ? { block, filter } : null;
+    return filter ? { block, filter, kind: how.get(block) || 'item' } : null;
   }
 
-  function mark({ block, filter }, via, detail) {
+  function mark(p, via, detail) {
+    const { block, filter } = p;
     let by = marked.get(block);
     if (!by) {
+      localize();
+      if (worded.delete(block)) block.removeAttribute(`${A}-word`);   // an ad first, whatever words it has
       by = new Set();
       marked.set(block, by);
+      how.set(block, p.kind || 'item');
+      // How the site lays it out, measured before any mode changes that.
+      const cs = getComputedStyle(block);
+      if (/flex/.test(cs.display) && !cs.flexDirection.startsWith('column')) rows.add(block);
       markedList.add(block);
       stats.ads++;
       count(block, 1);
       log('ad', via, detail, block);
       // Measured now, while the block is still as the site drew it.
       if (U.blocks.beside(block)) block.setAttribute(`${A}-beside`, '');
+      if (!kinds.has(filter.key)) kinds.set(filter.key, new Set());
+      kinds.get(filter.key).add(block.getBoundingClientRect().width);
       if (hasShadow(block)) block.setAttribute(`${A}-shadow`, '');
       keeper.observe(block);
     }
@@ -118,7 +227,20 @@
     block.setAttribute(`${A}-detail`, detail);
     block.setAttribute(`${A}-filter`, filter.id);
     block.setAttribute(`${A}-label`, filter.label);
-    block.setAttribute(`${A}-state`, filter.state || 'confirmed');
+    settle(block, { filter, kind: how.get(block) });
+  }
+
+  // What a marked block shows: the question, or what the mode does with an ad.
+  function settle(block, p) {
+    if (asks(p)) {
+      // In a row of a flex box the question needs a row of its own (content.css).
+      if (rows.has(block)) block.setAttribute(`${A}-row`, '');
+      block.setAttribute(`${A}-state`, 'ask');
+      block.setAttribute(`${A}-ask`, p.kind);
+    } else {
+      block.setAttribute(`${A}-state`, 'confirmed');
+      block.removeAttribute(`${A}-ask`);
+    }
   }
 
   // A block with a shadow root draws an inside of its own, which the page's styles cannot
@@ -131,8 +253,9 @@
   }
 
   function unmark(block) {
-    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-open', '-beside', '-shadow']) block.removeAttribute(A + name);
+    for (const name of ['', '-via', '-detail', '-filter', '-label', '-state', '-ask', '-row', '-open', '-beside', '-shadow', '-word']) block.removeAttribute(A + name);
     marked.delete(block);
+    how.delete(block);
     markedList.delete(block);
     keeper.unobserve(block);
   }
@@ -283,11 +406,8 @@
     if (!d) delta.set(filter.id, d = { seen: 0, hits: 0, items: 0 });
     d[kind]++;
     if (kind === 'seen') {                              // and the list it is an item of
-      const w = block.getBoundingClientRect().width, tol = Math.max(4, w * 0.03);
-      for (const c of U.blocks.siblings(block)) {
-        if (t.items.has(c)) continue;
-        const r = c.getBoundingClientRect();
-        if (r.height > 20 && Math.abs(r.width - w) <= tol) { t.items.add(c); d.items++; }
+      for (const c of U.blocks.entries(block)) {
+        if (!t.items.has(c)) { t.items.add(c); d.items++; }
       }
     }
     flushTimer ||= setTimeout(flush, 800);
@@ -327,15 +447,31 @@
     if (!alive || !active || !S.reader || S.mode === 'off') return;
     const placed = [];
     awaited = [];
+    const onScreen = (r) => r.top >= 0 && r.bottom <= innerHeight;
     for (const hit of U.reader.scan(labels)) {
       const p = place(hit.el, hit.rect, hit.word);
-      if (!p) continue;
+      if (!p) {
+        // A banner, which only the eye may take (see bannerFor).
+        const b = S.eye && onScreen(hit.rect) ? bannerFor(hit.el, hit.rect, hit.word) : null;
+        if (b) {
+          proposed.add(b.block);
+          learn(b.filter, hit.painted);
+          if (!marked.has(b.block) && (tries.get(b.block) || 0) < EYE_TRIES) awaited.push(b.block);
+          continue;
+        }
+        // A little further than its filter reaches: the eye should look (see nearMiss).
+        const n = S.eye && onScreen(hit.rect) ? nearMiss(hit.el, hit.rect, hit.word) : null;
+        if (n && hit.painted) {
+          learn(n.filter, hit.painted);
+          if ((tries.get(n.block) || 0) < EYE_TRIES) awaited.push(n.block);
+        }
+        continue;
+      }
       learn(p.filter, hit.painted);
       note(p.filter, p.block, 'seen');
-      if (p.filter.state !== 'probation') { placed.push([p, hit.word]); continue; }
-      // On probation the reader's word is not enough: the eye has to see the label.
-      const onScreen = hit.rect.top >= 0 && hit.rect.bottom <= innerHeight;
-      if (onScreen && !marked.has(p.block) && (tries.get(p.block) || 0) < EYE_TRIES) awaited.push(p.block);
+      if (!asks(p)) { placed.push([p, hit.word]); continue; }
+      // The user is asked only about a label the eye has seen: the reader's word is not enough.
+      if (onScreen(hit.rect) && !marked.has(p.block) && (tries.get(p.block) || 0) < EYE_TRIES) awaited.push(p.block);
     }
     markAll(placed, 'reader');
     if (awaited.length) scheduleLook(150);
@@ -360,7 +496,7 @@
     specs = [];
     for (const [key, list] of byKey) {
       const learned = [...(styles.get(key) || new Map()).values()];
-      for (const p of learned) specs.push({ word: p.text, sizes: [p.size], weights: [p.weight], family: p.family, italic: p.italic, spacing: p.spacing });
+      for (const p of learned) specs.push({ word: p.text, sizes: [p.size], weights: [p.weight], family: p.family, italic: p.italic, spacing: p.spacing, light: p.light });
       if (learned.length && list.every((f) => f.source === 'found')) continue;
       for (const label of new Set(list.map((f) => f.label))) {
         specs.push({ word: label, sizes: U.templates.sizes(list.filter((f) => f.label === label)) });
@@ -426,13 +562,26 @@
           if (r.width > 120 && r.height > 60) { stats.rejected++; continue; }
         }
         const p = placedBefore(el, h.word) || place(el, rect, h.word);
-        if (!p) continue;
-        note(p.filter, p.block, 'seen');
-        note(p.filter, p.block, 'hits');
-        placed.push([p, `${h.word} ${h.size}px/${h.weight} ${h.score.toFixed(2)}`]);
+        const detail = `${h.word} ${h.size}px/${h.weight} ${h.score.toFixed(2)}`;
+        if (!p) {
+          const b = bannerFor(el, rect, h.word);
+          if (b && proposed.has(b.block)) {
+            placed.push([b, `${detail} banner`]);
+            continue;
+          }
+          const n = nearMiss(el, rect, h.word);
+          if (n) farther(n, h.size);
+          continue;
+        }
+        // What a filter takes in lists is what decides whether it stays; a banner is not that.
+        if (p.kind !== 'banner') {
+          note(p.filter, p.block, 'seen');
+          note(p.filter, p.block, 'hits');
+        }
+        placed.push([p, detail]);
       }
       markAll(placed, 'eye');
-      // A label on probation that was on screen and still was not seen: count the miss.
+      // A label to ask about that was on screen and still was not seen: count the miss.
       for (const b of asked) if (!marked.has(b)) tries.set(b, (tries.get(b) || 0) + 1);
     } catch (e) {
       stats.error = String(e);
@@ -445,7 +594,7 @@
   // ---- finding a filter ----------------------------------------------------
 
   let passTimer = 0, lastPass = 0, emptyPasses = 0, discoveryWired = false;
-  const reported = new Set();     // words already reported from this page
+  const reported = new Set();     // "word edge" already reported from this page
 
   function schedulePass(delay) {
     if (!passTimer) passTimer = setTimeout(pass, delay);
@@ -458,19 +607,37 @@
     stats.passes++;
     // Every place each word stands alone in a list item, near one of the item's edges.
     const sightings = new Map();
+    const here = new Map();         // word -> widths of the blocks it is seen in where it is known
     for (const hit of U.reader.scan(vocab, { light: true })) {
       const key = keyOf(hit.word);
-      if (reported.has(key) || inPageFooter(hit.el)) continue;
+      if (inPageFooter(hit.el)) continue;
       const m = U.blocks.measure(hit.el, hit.rect);
       if (!m) continue;
       const edge = m.top <= m.bottom ? 'top' : 'bottom';
       if (m[edge] < -6 || m[edge] > MAX_OFFSET) continue;
+      if (have[key] && have[key].edges.includes(edge)) {
+        if (!here.has(key)) here.set(key, []);
+        here.get(key).push(m.width);
+        continue;
+      }
+      if (reported.has(`${key} ${edge}`)) continue;
       if (!sightings.has(key)) sightings.set(key, []);
-      sightings.get(key).push({ edge, offset: m[edge], size: hit.painted ? hit.painted.size : undefined });
+      sightings.get(key).push({ edge, offset: m[edge], size: hit.painted ? hit.painted.size : undefined, width: m.width });
     }
     // A label sits in the same place in every ad; the same word elsewhere (a headline,
     // a section name) does not. So report the placement seen most often.
-    for (const [key, list] of sightings) {
+    // A word with a confirmed filter at one edge is looked for at the other, because a
+    // site can put its label at the foot of its cards and at the head of a shelf of
+    // other ads, as Skroutz does (2026-12-10). There it is the same pill on another
+    // kind of block. So it counts painted at the size the label has, and only in a block
+    // of another width than those the label is known in on this page: at the foot of
+    // a post like the ones it heads, the word is a comment, not a label.
+    for (const [key, all] of sightings) {
+      const known = have[key];
+      const widths = known ? [...(kinds.get(key) || []), ...(here.get(key) || [])] : [];
+      const list = !known ? all : all.filter((s) => known.sizes.some((z) => Math.abs(z - s.size) <= 1)
+        && !widths.some((w) => Math.abs(w - s.width) <= Math.max(4, w * 0.03)));
+      if (!list.length) continue;
       const groups = new Map();
       for (const s of list) {
         const g = `${s.edge}:${Math.round(s.offset / 8)}`;
@@ -478,7 +645,7 @@
       }
       const best = [...groups.values()].sort((x, y) => y.length - x.length || x[0].offset - y[0].offset)[0];
       const offset = Math.max(...best.map((s) => s.offset));
-      reported.add(key);
+      reported.add(`${key} ${best[0].edge}`);
       send({ type: 'found', host: location.hostname, word: vocab.find((v) => keyOf(v) === key), edge: best[0].edge, offset, size: best[0].size }).catch(() => {});
     }
     const any = sightings.size > 0;
@@ -495,6 +662,399 @@
       const gap = Math.min(1500 + 500 * emptyPasses, 6000);
       if (performance.now() - lastPass > gap) schedulePass(400);
     }, { passive: true, capture: true });
+  }
+
+  // ---- the user's own words (words.js) ------------------------------------
+  // Asked for by a user on Facebook (2026-12-10). A post with one of the user's words is
+  // marked like a sponsored post, so the user's mode applies to it, on every site the
+  // extension is on. The post is the list item the word is in (blocks.js), as for a
+  // label; a word in no list hides nothing. Text is read as the page adds or changes it,
+  // the whole page once when the words change. A word the page's own address has (the
+  // user searched for it, or opened its page) is left alone on that page.
+
+  const W = U.words;
+  const worded = new WeakMap();     // block -> the word it is hidden for
+  let checked = new WeakMap();      // text node -> its text when it was last read
+  let pending = new Set();          // text nodes with a word, in no list yet (maybe not laid out)
+  const tried = new WeakMap();      // text node -> times it was placed in vain
+  let wordQueue = [];               // nodes added or changed since the last read
+  let finder = null;                // words.matcher of the words in force on this page, or null
+  let finderHref = '', finderSig = '';
+  let wordList = [];
+  let siteOff = false;              // the user switched the extension off on this site
+  let wordTimer = 0, expiryTimer = 0, wordsWired = false;
+  // Not in what the user is typing, nor in code, nor in the offer below.
+  const NOT_TEXT = 'script, style, noscript, textarea, input, select, code, pre, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
+
+  const wordsOn = () => alive && !siteOff && S.mode !== 'off';
+
+  function configureWords() {
+    clearTimeout(expiryTimer);
+    const now = Date.now();
+    wordList = wordsOn() ? W.live(S.words, now) : [];
+    finder = makeFinder();
+    for (const block of [...markedList]) {
+      const w = worded.get(block);
+      if (w !== undefined && !(finder && finder.keys.has(W.key(w)))) { worded.delete(block); unmark(block); }
+    }
+    // The whole page is read again only when the words in force change.
+    const sig = finder ? [...finder.keys].join('\n') : '';
+    if (finder) wireWords();
+    if (finder && sig !== finderSig) rescan();
+    finderSig = sig;
+    const next = W.next(S.words, now);   // a word that runs out goes then
+    if (next) expiryTimer = setTimeout(configureWords, Math.min(next - now + 1000, 2 ** 31 - 1));
+    if (wordsOn()) askMenus();
+    if (wordsOn() && noMenu) wireOffer(); else closeOffer();
+  }
+
+  function makeFinder() {
+    finderHref = location.href;
+    let here = location.href;
+    try { here = decodeURIComponent(here.replace(/\+/g, ' ')); } catch { /* as it is */ }
+    here = ` ${W.norm(here).replace(/[^\p{L}\p{N}]+/gu, ' ')}`;
+    const list = wordList.filter((e) => !here.includes(` ${W.key(e.word)}`));
+    return list.length ? W.matcher(list) : null;
+  }
+
+  function rescan() {
+    checked = new WeakMap();
+    wordQueue = [document.body || root];
+    scheduleWords(0);
+  }
+
+  function scheduleWords(delay = 250) {
+    if (!wordTimer) wordTimer = setTimeout(readWords, delay);
+  }
+
+  function readWords() {
+    wordTimer = 0;
+    if (finder && location.href !== finderHref) {         // the page moved on without loading
+      const before = [...finder.keys].join('\n');
+      finder = makeFinder();
+      if (finder && [...finder.keys].join('\n') !== before) { checked = new WeakMap(); wordQueue = [document.body || root]; }
+    }
+    if (!finder || !alive) { wordQueue = []; pending.clear(); return; }
+    const look = (node) => {
+      if (checked.get(node) === node.data) return;
+      checked.set(node, node.data);
+      if (node.data.length >= 2 && finder.find(node.data)) pending.add(node);
+    };
+    for (const n of wordQueue.splice(0)) {
+      if (!n.isConnected) continue;
+      if (n.nodeType === 3) { look(n); continue; }
+      if (n.nodeType !== 1) continue;
+      const walk = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) look(t);
+    }
+    // Placed in two steps, like labels: marking moves the page.
+    const hits = [];
+    for (const node of [...pending]) {
+      const el = node.parentElement;
+      const word = node.isConnected && el && !el.closest(NOT_TEXT) && !el.closest(`[${A}="ad"]`) ? finder.find(node.data) : null;
+      if (!word) { pending.delete(node); continue; }
+      const block = U.blocks.item(el);
+      if (!block) {                                       // in no list, or not laid out yet: a few more tries
+        const n = (tried.get(node) || 0) + 1;
+        tried.set(node, n);
+        if (n >= 4) pending.delete(node);
+        continue;
+      }
+      pending.delete(node);
+      // A post, not a column of them.
+      if (block.getAttribute(A) === 'ad' || block.getBoundingClientRect().height > Math.max(1500, innerHeight * 2.5)) continue;
+      if (!hits.some(([b]) => b === block)) hits.push([block, word]);
+    }
+    if (!hits.length) return;
+    const above = altering() && hits.some(([b]) => b.getBoundingClientRect().top < 0);
+    if (above) hold(hits.map(([b]) => b));
+    for (const [block, word] of hits) markWord(block, word);
+    if (above) keep();
+  }
+
+  function markWord(block, word) {
+    localize();
+    // Measured now, while the block is still as the site drew it.
+    if (U.blocks.beside(block)) block.setAttribute(`${A}-beside`, '');
+    if (hasShadow(block)) block.setAttribute(`${A}-shadow`, '');
+    worded.set(block, word);
+    markedList.add(block);
+    keeper.observe(block);
+    block.setAttribute(A, 'ad');
+    block.setAttribute(`${A}-via`, 'word');
+    block.setAttribute(`${A}-word`, word);
+    block.setAttribute(`${A}-label`, word);
+    block.setAttribute(`${A}-state`, 'confirmed');
+    log('word', word, block);
+  }
+
+  function wireWords() {
+    if (wordsWired) return;
+    wordsWired = true;
+    new MutationObserver((records) => {
+      if (!finder) return;
+      for (const r of records) {
+        if (r.type === 'characterData') wordQueue.push(r.target);
+        else for (const n of r.addedNodes) wordQueue.push(n);
+      }
+      if (wordQueue.length > 5000) wordQueue = [document.body || root];
+      scheduleWords();
+    }).observe(root, { childList: true, subtree: true, characterData: true });
+    addEventListener('scroll', () => {
+      if (altering() && markedList.size) hold();   // before the page reacts to the scroll
+      if (pending.size) scheduleWords(300);
+    }, { passive: true, capture: true });
+    wireClicks();
+  }
+
+  // ---- a word the user selected ---------------------------------------------
+  // On a computer, the browser's right-click menu has "Hide posts with “…” for a week"
+  // (background.js); after it the page shows a note at the bottom with the span, to
+  // change it, and Undo (the owner's choice C, 2026-12-10). Firefox for Android has no
+  // such menu, so there a word selected in a post is offered in a small box by the
+  // selection, the way the owner first chose. Both are in a closed shadow root that
+  // neither the page's styles nor its scripts reach, and act only on a click the browser
+  // says the user made.
+
+  let offer = null, offerTimer = 0, offerWired = false, shown = null, noteTimer = 0, keysWired = false;
+  let noMenu = false, envAsked = false;
+  const SPANS = [['week', 'forWeek'], ['month', 'forMonth'], ['always', 'forAlways']];   // the owner's order
+  const SPAN_TEXT = { week: 'spanWeek', month: 'spanMonth', always: 'spanAlways' };
+
+  // Whether this browser has the menu; only the background can tell.
+  function askMenus() {
+    if (envAsked) return;
+    envAsked = true;
+    send({ type: 'env' }).then((env) => {
+      noMenu = !!env && env.menus === false;
+      if (noMenu) configureWords();
+    }).catch(() => {});
+  }
+
+  function wireKeys() {
+    if (keysWired) return;
+    keysWired = true;
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      closeOffer();
+      closeNote();
+    }, true);
+  }
+
+  const make = (tag, css, text) => {
+    const e = document.createElement(tag);
+    e.style.cssText = css;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const button = (text, css) => {
+    const b = make('button', `all: initial; box-sizing: border-box; min-height: 34px; padding: 0 12px; border-radius: 8px; font: 13px/18px system-ui, sans-serif; text-align: center; cursor: pointer; ${css}`, text);
+    b.type = 'button';
+    return b;
+  };
+  function logo() {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 128 128');
+    icon.setAttribute('width', '18');
+    icon.setAttribute('height', '18');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.cssText = 'flex: none;';
+    for (const [tag, attrs] of [['rect', { width: 128, height: 128, rx: 28, fill: '#2b2d33' }], ['rect', { x: 12, y: 38, width: 104, height: 52, rx: 26, fill: '#F4F5F7' }],
+      ['path', { d: 'M27 101 L101 27', stroke: '#2b2d33', 'stroke-width': 36, 'stroke-linecap': 'round' }], ['path', { d: 'M26.5 101.5 L101.5 26.5', stroke: '#FFD43B', 'stroke-width': 18, 'stroke-linecap': 'round' }]]) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      icon.append(n);
+    }
+    return icon;
+  }
+  // A dark box of the extension's own, fixed on the screen beside the page's body. The
+  // page does not hear a press in it, and a press in it keeps the selection.
+  function shadowBox(name, width, role, label) {
+    const host = make('div', `all: initial !important; position: fixed !important; z-index: 2147483647 !important; left: 0; top: 0; width: ${width}px !important; display: block !important;`);
+    host.setAttribute(`${A}-${name}`, '');
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const box = make('div', `box-sizing: border-box; width: ${width}px; padding: 12px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: #16181d; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.3); font: 13px/18px system-ui, sans-serif; text-align: left; display: flex; flex-direction: column; gap: 8px;`);
+    box.setAttribute('role', role);
+    box.setAttribute('aria-label', label);
+    shadow.append(box);
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'click']) {
+      host.addEventListener(type, (e) => {
+        if (type === 'pointerdown' || type === 'mousedown') e.preventDefault();
+        e.stopPropagation();
+      });
+    }
+    return { host, box };
+  }
+  // The three spans, the one in force in yellow.
+  function spanButtons(o, pick, css) {
+    const list = SPANS.map(([span, key]) => {
+      const b = button(T(key), `white-space: nowrap; ${css}`);
+      b.dataset.span = span;
+      b.addEventListener('click', (e) => {
+        if (!e.isTrusted) return;
+        pick(span);
+        paint();
+      });
+      return b;
+    });
+    const paint = () => {
+      for (const b of list) {
+        const on = b.dataset.span === o.span;
+        b.setAttribute('aria-pressed', String(on));
+        b.style.background = on ? '#ffd43b' : '#2b2d33';
+        b.style.color = on ? '#16181d' : '#fff';
+        b.style.fontWeight = on ? '600' : '400';
+      }
+    };
+    paint();
+    return list;
+  }
+  const spanOf = (span) => (span in SPAN_TEXT ? span : 'week');
+
+  // After the menu: what was hidden and for how long, how many on this page (or why
+  // none), the span to change, and Undo. It goes by itself after a while, though not
+  // while the pointer is on it.
+  function openNote(msg) {
+    closeNote();
+    const width = Math.min(460, innerWidth - 16);
+    const o = { word: msg.word, span: spanOf(msg.span), prev: msg.prev || null };
+    const say = () => (msg.bad ? T('noteBad') : T('noteHidden', o.word, T(SPAN_TEXT[o.span])));
+    const { host, box } = shadowBox('note', width, 'status', say());
+    const head = make('div', 'display: flex; gap: 8px; align-items: center;');
+    const text = make('span', 'flex: 1 1 auto; overflow-wrap: anywhere;', say());
+    const close = button('×', 'flex: none; width: 32px; min-height: 32px; padding: 0; background: transparent; color: #c9cdd4; font-size: 18px;');
+    close.setAttribute('aria-label', T('close'));
+    close.addEventListener('click', (e) => { if (e.isTrusted) closeNote(); });
+    head.append(logo(), text);
+    box.append(head);
+    if (msg.bad) head.append(close);
+    else {
+      getSelection()?.removeAllRanges();
+      const here = make('div', 'font-size: 12px; line-height: 16px; color: #c9cdd4;');
+      box.append(here);
+      if (!wordsOn()) here.textContent = T(siteOff ? 'noteOffHere' : 'noteLeftAlone');
+      else {
+        // Counted as the page is read again, which takes a moment.
+        const k = W.key(o.word), since = Date.now();
+        const count = () => {
+          if (!shown || shown.host !== host) return;
+          const n = [...markedList].filter((b) => b.isConnected && worded.has(b) && W.key(worded.get(b)) === k).length;
+          if (n) here.textContent = n === 1 ? T('noteHereOne') : T('noteHereMany', n);
+          else if (Date.now() - since > 2000) here.textContent = wordList.some((e) => W.key(e.word) === k) && !(finder && finder.keys.has(k)) ? T('noteAddress') : T('noteNoneHere');
+          setTimeout(count, 500);
+        };
+        setTimeout(count, 300);
+      }
+      const row = make('div', 'display: flex; gap: 6px; align-items: center;');
+      const spans = spanButtons(o, (span) => {
+        o.span = span;
+        text.textContent = say();
+        send({ type: 'mute', word: o.word, span }).catch(() => {});
+      }, 'min-height: 32px; padding: 0 10px; font-size: 12px;');
+      const undo = button(T('undo'), 'flex: none; width: 84px; min-height: 32px; padding: 0; margin-left: auto; background: transparent; color: #ffd43b; font-weight: 600;');
+      undo.addEventListener('click', (e) => {
+        if (!e.isTrusted) return;
+        send({ type: 'unmute', word: o.word, prev: o.prev }).catch(() => {});
+        closeNote();
+      });
+      row.append(...spans, undo, close);
+      box.append(row);
+    }
+    host.style.setProperty('left', `${Math.round((innerWidth - width) / 2)}px`, 'important');
+    host.style.setProperty('top', 'auto', 'important');
+    host.style.setProperty('bottom', '24px', 'important');
+    const later = (ms) => { clearTimeout(noteTimer); noteTimer = setTimeout(closeNote, ms); };
+    host.addEventListener('pointerenter', () => clearTimeout(noteTimer));
+    host.addEventListener('pointerleave', () => later(4000));
+    root.append(host);   // beside the page's body, not in it
+    shown = { host };
+    wireKeys();
+    later(msg.bad ? 5000 : 10000);
+  }
+
+  function closeNote() {
+    clearTimeout(noteTimer);
+    if (shown) shown.host.remove();
+    shown = null;
+  }
+
+  // Firefox for Android: selecting a word or a few in a post offers to hide every post with it.
+  function wireOffer() {
+    if (offerWired) return;
+    offerWired = true;
+    const later = () => { clearTimeout(offerTimer); offerTimer = setTimeout(considerOffer, 350); };
+    document.addEventListener('selectionchange', later);
+    addEventListener('pointerup', later, true);
+    addEventListener('scroll', placeOffer, { passive: true, capture: true });
+    addEventListener('resize', placeOffer);
+    globalThis.visualViewport?.addEventListener('resize', placeOffer);   // zoom, the keyboard
+    globalThis.visualViewport?.addEventListener('scroll', placeOffer);
+    wireKeys();
+  }
+
+  function considerOffer() {
+    const sel = getSelection();
+    if (!wordsOn() || !noMenu || !sel || sel.rangeCount !== 1 || sel.isCollapsed) return closeOffer();
+    const word = W.picked(sel.toString());
+    if (offer && offer.word === word) return;
+    const range = sel.getRangeAt(0);
+    let el = range.commonAncestorContainer;
+    if (el.nodeType !== 1) el = el.parentElement;
+    if (!el || !word || el.closest(NOT_TEXT)) return closeOffer();
+    if (W.live(S.words).some((e) => W.key(e.word) === W.key(word))) return closeOffer();
+    const block = U.blocks.item(el);
+    if (!block || block.getAttribute(A) === 'ad') return closeOffer();
+    openOffer(word, range);
+  }
+
+  function closeOffer() {
+    if (offer) offer.host.remove();
+    offer = null;
+  }
+
+  function openOffer(word, range) {
+    closeOffer();
+    const { host, box } = shadowBox('offer', 320, 'dialog', T('bubbleTitle', word));
+    const o = { host, range, word, span: spanOf(S.muteFor) };
+    const title = make('div', 'display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; line-height: 19px;');
+    title.append(logo(), make('span', 'overflow-wrap: anywhere;', T('bubbleTitle', word)));
+    const spans = make('div', 'display: flex; gap: 6px;');
+    spans.append(...spanButtons(o, (span) => {
+      o.span = span;
+      chrome.storage.local.set({ muteFor: span });
+    }, 'flex: 1 1 auto; padding: 0 8px;'));
+    const actions = make('div', 'display: flex; gap: 8px; justify-content: flex-end;');
+    const later = button(T('bubbleNotNow'), 'background: transparent; color: #c9cdd4;');
+    later.addEventListener('click', (e) => { if (e.isTrusted) closeOffer(); });
+    const hide = button(T('bubbleHide'), 'min-width: 72px; background: #ffd43b; color: #16181d; font-weight: 600;');
+    hide.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
+      send({ type: 'mute', word, span: o.span }).catch(() => {});
+      getSelection()?.removeAllRanges();
+      closeOffer();
+    });
+    actions.append(later, hide);
+    box.append(title, make('div', 'font-size: 12px; line-height: 16px; color: #c9cdd4;', T('bubbleNote')), spans, actions);
+    root.append(host);
+    offer = o;
+    placeOffer();
+  }
+
+  // In the half of the screen the selection is not in: Firefox puts its own bar (Copy,
+  // Search, Select all) right by the selection, and next to it that bar covered the
+  // box's buttons (the owner's phone, 2026-12-10).
+  function placeOffer() {
+    if (!offer) return;
+    const r = offer.range.getBoundingClientRect();
+    if (!r.width && !r.height) return closeOffer();
+    const v = globalThis.visualViewport;
+    const vw = v ? v.width : innerWidth, vh = v ? v.height : innerHeight, vx = v ? v.offsetLeft : 0, vy = v ? v.offsetTop : 0;
+    const h = offer.host.offsetHeight || 150;
+    const below = (r.top + r.bottom) / 2 - vy < vh / 2;
+    const top = below ? vy + vh - h - 16 : vy + 16;
+    const left = vx + Math.max(8, (vw - 320) / 2);
+    offer.host.style.setProperty('left', `${Math.round(left)}px`, 'important');
+    offer.host.style.setProperty('top', `${Math.round(top)}px`, 'important');
   }
 
   // ---- Facebook's "Open app" banner ----------------------------------------
@@ -794,11 +1354,59 @@
   // What the chosen mode comes to on this site: "Removed" is a bar where removing has
   // not been checked and the user has not asked for it.
 
+  // Which answer a click on a block's question is: true (an ad), false (not one), or null
+  // when it is on neither. The question is the block's ::before, a strip across the top
+  // of its content box (across the top of its box, laid over it, on a block with a
+  // shadow root) with the two answers at its right end (content.css).
+  function answerAt(block, x, y) {
+    const r = block.getBoundingClientRect(), cs = getComputedStyle(block);
+    const over = block.hasAttribute(`${A}-shadow`);
+    const px = (v) => (over ? 0 : parseFloat(v) || 0);
+    const top = r.top + px(cs.borderTopWidth) + px(cs.paddingTop);
+    const right = r.right - px(cs.borderRightWidth) - px(cs.paddingRight);
+    const height = parseFloat(getComputedStyle(block, '::before').height) || 40;
+    if (y < top || y > top + Math.max(height, 40)) return null;
+    const no = right - ANSWER.right, yes = no - ANSWER.width - ANSWER.gap;
+    if (x <= no && x >= no - ANSWER.width) return false;
+    if (x <= yes && x >= yes - ANSWER.width) return true;
+    return null;
+  }
+
+  // The user's answer holds for every block like this one on the site: those marked
+  // here change at once, and the service worker keeps it (discovery.js, answered),
+  // which reaches the other pages through their filters.
+  function answer(block, yes) {
+    const id = block.getAttribute(`${A}-filter`), kind = block.getAttribute(`${A}-ask`) || 'item';
+    const f = filters.find((x) => x.id === id);
+    if (f) {
+      if (kind === 'banner') f.banners = yes;
+      else if (kind === 'further') {
+        if (yes) f.reach = Math.max(f.reach, f.further || 0);
+        f.further = yes ? undefined : false;
+      } else if (yes) f.state = 'confirmed';
+      else for (const [k, fs] of byKey) byKey.set(k, fs.filter((x) => x !== f));   // no longer used here
+    }
+    for (const b of [...markedList]) {
+      if (b.getAttribute(`${A}-filter`) !== id || b.getAttribute(`${A}-ask`) !== kind) continue;
+      if (yes) {
+        if (kind === 'further') how.set(b, 'item');
+        settle(b, { filter: f || { state: 'confirmed', banners: true }, kind: how.get(b) });
+      } else {
+        spared.add(b);
+        count(b, -1);
+        unmark(b);
+      }
+    }
+    log('answer', kind, yes, id);
+    send({ type: 'answer', id, kind, yes }).catch(() => {});
+    publish();
+  }
+
   // Is this marked block shown as a bar right now? (Mirrors content.css.)
   function isBar(block) {
     if (block.hasAttribute(`${A}-open`)) return false;
     const mode = S.mode;
-    return mode === 'collapse' || (mode === 'hide' && block.getAttribute(`${A}-state`) === 'probation');
+    return mode === 'collapse' && block.getAttribute(`${A}-state`) !== 'ask';
   }
 
   const MARK_SEL = `[${A}="ad"]`;
@@ -839,19 +1447,42 @@
       }
     }).observe(root, { childList: true, subtree: true });
 
-    // A bar is the block's own ::before and ::after, so a click on it lands on the
-    // block itself. The right end says "not an ad"; anywhere else shows the block.
+    wireClicks();
+  }
+
+  // A bar is the block's own ::before and ::after, so a click on it lands on the block
+  // itself. The right end says "not an ad" (for a post with one of the user's words:
+  // stop hiding that word); anywhere else shows the block. A question is answered at
+  // its right end.
+  let clicksWired = false;
+  function wireClicks() {
+    if (clicksWired) return;
+    clicksWired = true;
     addEventListener('click', (e) => {
       const t = e.target;
-      if (!active || !(t instanceof Element) || t.getAttribute(A) !== 'ad' || !isBar(t)) return;
+      if (!(t instanceof Element) || t.getAttribute(A) !== 'ad' || !markedList.has(t)) return;
+      if (t.getAttribute(`${A}-state`) === 'ask') {
+        const yes = answerAt(t, e.clientX, e.clientY);
+        if (yes === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.isTrusted) answer(t, yes);      // the user answers, never the page
+        return;
+      }
+      if (!isBar(t)) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.clientX >= t.getBoundingClientRect().right - NOT_AD_ZONE) {
+        if (!e.isTrusted) return;
+        if (worded.has(t)) {
+          send({ type: 'unmute', word: worded.get(t) }).catch(() => {});
+          return;
+        }
         const id = t.getAttribute(`${A}-filter`);
         spared.add(t);
         count(t, -1);
         unmark(t);
-        send({ type: 'wrong', id }).catch(() => {});
+        send({ type: 'wrong', id, banner: how.get(t) === 'banner' }).catch(() => {});
       } else {
         t.setAttribute(`${A}-open`, '');
       }
@@ -874,23 +1505,35 @@
     const res = await send({ type: 'filters', host: location.hostname, langs: [root.lang, navigator.language] }).catch(() => null);
     if (mine !== turn) return;                    // a newer call is on its way
 
+    siteOff = !!(res && res.off);
     const lang = (root.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
     const list = ((res && res.filters) || []).filter((f) => !f.lang || f.lang === lang);
     if (list.length) list.push(...extraFilters(new Set(list.map((f) => f.key))));
 
     filters = list;
     vocab = (res && res.vocab) || [];
+    have = (res && res.have) || {};
     byKey = new Map();
     for (const f of list) byKey.set(f.key, [...(byKey.get(f.key) || []), f]);
+    // A label can have a filter at each edge. Where both could take a block, the one
+    // already confirmed does, so the one on trial is judged on the blocks only it takes.
+    for (const fs of byKey.values()) fs.sort((a, b) => (a.state === 'probation') - (b.state === 'probation'));
     labels = [...new Set(list.map((f) => f.label))];
     buildSpecs();
 
-    // Marks follow their filters: gone with a filter that left, updated when its state changed.
+    // Marks follow their filters: gone with a filter that left, updated when its state
+    // changed or the user answered. A banner or a further block the user said was not
+    // an ad stays as the site drew it.
     const now = new Map(list.map((f) => [f.id, f]));
     for (const block of [...markedList]) {
+      if (worded.has(block)) continue;             // the user's words follow their own list (configureWords)
       const f = now.get(block.getAttribute(`${A}-filter`));
-      if (!f || !block.isConnected) unmark(block);
-      else block.setAttribute(`${A}-state`, f.state || 'confirmed');
+      let kind = how.get(block) || 'item';
+      const refused = f && ((kind === 'banner' && f.banners === false) || (kind === 'further' && f.further === false));
+      if (refused) spared.add(block);
+      if (!f || !block.isConnected || refused) { unmark(block); continue; }
+      if (kind === 'further' && !(f.further > f.reach)) how.set(block, kind = 'item');   // the filter reaches it now
+      settle(block, { filter: f, kind });
     }
 
     const was = active;
@@ -908,26 +1551,34 @@
     if (ON_FACEBOOK && !active) appBanner();
     if (SELECT_HERE) selectable();
     if (vocab.length) {
-      // A word the site still has no answer for may be reported again (it was forgotten, or refused).
-      for (const v of vocab) reported.delete(keyOf(v));
+      // What the site still has no answer for may be reported again (it was forgotten, or refused).
+      reported.clear();
       wireDiscovery();
       schedulePass(0);
     }
+    configureWords();
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'stats') {
-      reply({ ...stats, posts: countedText.size, active, labels, host: location.hostname, looking: vocab.length, filters: filters.map((f) => ({ label: f.label, state: f.state, source: f.source })) });
+      const words = [...markedList].filter((b) => worded.has(b) && b.isConnected).length;
+      reply({ ...stats, posts: countedText.size, words, active, labels, host: location.hostname, looking: vocab.length, filters: filters.map((f) => ({ label: f.label, state: f.state, source: f.source })) });
     }
+    // The right-click menu (background.js): is this page there to show the note, and the note.
+    else if (msg.type === 'word-ping') reply(true);
+    else if (msg.type === 'word-note') openNote(msg);
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    let relevant = 'filters' in changes;
+    let relevant = 'filters' in changes, mine = false;
     for (const k of Object.keys(changes)) {
-      if (k in DEFAULTS) { S[k] = changes[k].newValue ?? DEFAULTS[k]; relevant = true; }
+      if (!(k in DEFAULTS)) continue;
+      S[k] = changes[k].newValue ?? DEFAULTS[k];
+      if (['words', 'muteFor'].includes(k)) mine = true; else relevant = true;
     }
-    if (relevant) configure();
+    if (relevant) configure();                      // which ends with the words
+    else if (mine) configureWords();
   });
 
   // Development hooks, so the page (and whoever drives it) can poke an unpacked build:
@@ -945,6 +1596,7 @@
     else if (d.cmd === 'filters') send({ type: 'dev-filters', list: d.list }).catch(() => {});
     else if (d.cmd === 'forget') send({ type: 'dev-forget', site: d.site }).catch(() => {});
     else if (d.cmd === 'front' || d.cmd === 'back') send({ type: `dev-${d.cmd}` }).catch(() => {});
+    else if (d.cmd === 'menu') send({ type: 'dev-menu', text: d.text, ...('frameId' in d ? { frameId: d.frameId } : {}) }).catch(() => {});
     else if (d.cmd === 'state') {
       // What the extension knows about this site, written where the page can read it.
       const known = await send({ type: 'dev-state', host: location.hostname }).catch(() => null);

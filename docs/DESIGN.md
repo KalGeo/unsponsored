@@ -60,12 +60,18 @@ deliberate limit, not a missing feature.
 }
 ```
 
-**Identity.** `id = first 16 chars of base32(sha256("v1|" + site + "|" + norm(label)))`
-where `norm` is Unicode NFKC, lower-case, inner whitespace collapsed, trimmed.
-Only `site` and `label` identify a filter. `edge`, `reach`, `scope`, `sizes`
-and `lang` are *properties*: measured when the filter is created and merged when filters
-with the same id meet (mode for `edge`/`scope`, max for `reach`, union for
-`sizes`). Keeping them out of the identity is what lets independent users agree.
+**Identity.** `id = first 16 chars of base32(sha256("v1|" + site + "|" + norm(label) + tail))`
+where `norm` is Unicode NFKC, lower-case, inner whitespace collapsed, trimmed,
+and `tail` is `"|bottom"` for a filter at the bottom edge and nothing at the top.
+`site`, `label` and `edge` identify a filter: a site can put the same label at
+the foot of one kind of ad and at the head of another (Skroutz, §6), and each
+placement earns its place on its own. Leaving the top edge out of the recipe
+kept the ids of every filter made before 1.0.11, when the edge was no part of
+it; filters at the bottom were moved to their new ids, with what they had
+matched, by the first start of 1.0.11. `reach`, `scope`, `sizes` and `lang` are
+*properties*: measured when the filter is created and merged when filters with
+the same id meet (mode for `scope`, max for `reach`, union for `sizes`).
+Keeping them out of the identity is what lets independent users agree.
 
 **Site.** Host with a leading `www.`, `m.`, `mobile.`, `touch.` or `web.`
 removed. A filter applies when the page host equals `site` or ends with
@@ -84,6 +90,9 @@ Stored in `chrome.storage.local`, keyed by id:
 | `source` | `builtin`, `found`, `mine` or `subscribed` (§5). `mine` outranks `found`; `builtin` outranks both |
 | `state` | `probation`, `confirmed` or `rejected` (§5.3); `builtin` and `mine` start confirmed |
 | `enabled` | the user's own switch; **a user's explicit choice always wins** over any source |
+| `user` | the user answered whether what the filter takes is an ad (§5.3): the evidence does not change its state |
+| `banners` | for a found filter: absent until the user is asked about a banner with its label, then whether such banners are ads |
+| `further` | for a found filter: the reach it would have, while the user is asked about labels that far; `false` once they said no |
 | `created` | timestamp |
 
 What a filter has matched (`seen`, `hits`, `items`, `loads`, `matches`,
@@ -244,10 +253,16 @@ it cannot drop the label.
 State is kept per `(site, word)` in `chrome.storage.local`.
 
 ```
- unseen ──(first hit)──▶ probation ──(evidence)──▶ confirmed
-                             │                         │
-                             └──(not an ad / too many hits)──▶ rejected
+ unseen ──(first hit)──▶ probation ──(the user: Yes)──▶ confirmed
+                             │                              │
+                             └──(the user: No / too many hits)──▶ rejected
 ```
+
+Until 1.0.11 the evidence confirmed a filter by itself (three sightings by the
+eye on two visits). The owner wanted the extension to ask when it is not sure,
+and to leave what it asked about as it is until they answered (2026-12-10). So
+probation now only asks; the evidence is still kept, and still rejects a word
+that is on most of a list's items.
 
 **First look** (`content.js`, `reader.scan(…, { light: true })`). On a site
 with no answer for a vocabulary word, the page is read for that word standing
@@ -259,25 +274,50 @@ When the word is found in several places, the placement seen most often is
 taken (a label sits in the same place in every ad; a headline does not), and
 a filter is stored on probation with that edge and a reach just past it.
 
-**Probation.** The eye is the judge. The reader says where the label should
-be; the block is touched only after the eye has seen the label there on a
-screenshot, and then it becomes a bar with `show · not an ad`, whatever the
-user's mode (in *outline* mode, an outline). So on a first visit an ad is
-visible for a moment and then folds; nothing disappears on the reader's word
-alone. Two counts are kept: `seen` (items where the reader placed the label)
-and `hits` (of those, the ones the eye confirmed).
+**Probation: the user is asked.** The reader says where the label should be;
+a block is touched only after the eye has seen the label there on a screenshot,
+and then it is not hidden: it stays as the site drew it, outlined, with a strip
+across its top, "Is this an ad?", and **Yes** and **No** at the strip's right
+end, in every mode (`content.css`, *asking*). Only a click the browser says the
+user made (`isTrusted`) answers; a page cannot answer for them. The answer holds
+for the filter, so for every block like this one on the site, and is kept until
+the user changes it (`answered` in discovery.js; the popup lists the site's
+labels with the answers, and changes them). Two counts are still kept: `seen`
+(items where the reader placed the label) and `hits` (of those, the ones the eye
+confirmed).
 
-**Confirmed** when: at least 3 hits, on at least 2 page loads, `seen` is at
-most half of the list items looked at, and the user never clicked "not an ad".
-From then on the reader acts at once and the user's mode applies.
+**Confirmed** when the user answers **Yes**. From then on the reader acts at
+once and the user's mode applies. Filters the extension confirmed by itself
+before 1.0.11 stay confirmed.
 
-**Rejected** when the user clicks "not an ad" on any hit, or `seen` exceeds
-half of the items over at least 10 items (the word is part of every entry, as
-on a classifieds site). Remembered, and not tried again on that site until the
-user chooses *Forget what was learned on this site* in the popup.
+**Rejected** when the user answers **No**, or clicks "not an ad" on a block
+it hid, or without asking when `seen` exceeds half of the items over at least
+10 items (the word is part of every entry, as on a classifieds site).
+Remembered, and not tried again on that site, at either edge, until the user
+changes it in the popup or chooses *Forget what was learned on this site*.
+
+**Banners, and labels a little further.** A confirmed filter takes list items
+without asking. Two things it can take besides, it asks about first, each on its
+own: a banner with its label (§6, *Banners*; `banners` on the record: asked,
+yes, no) and blocks whose label is further from the edge than the filter
+reaches but where the eye has seen it in two blocks of a page (`further`: the
+reach it would have, until the user answers; **Yes** makes it the filter's
+reach, **No** keeps the filter where it is and stops it growing).
+
+**The other edge.** Once a found filter is confirmed, its word is looked for at
+the other edge too, the same way, with two more conditions: painted at a size
+the label already has (within a pixel), and in a block of another width than
+those the label is known in on that page (marked there, or seen at the known
+edge). A site that labels two kinds of ads in two places uses the same pill on
+both (Skroutz, §6); the same word at the foot of a post like the ones it heads
+is a comment. The second filter goes through probation like the first. A word
+with a filter that shipped or that the user made is not looked for at all, and
+such a filter takes the place of what the extension is still trying for the
+same word at the other edge.
 
 **Kept honest.** A confirmed filter that matches more than half of the last
-100 items goes back to probation with a clean record. A user's own switch
+100 items goes back to probation with a clean record, unless the user said
+**Yes** to it: what the user said stands. A user's own switch
 always wins. "Not an ad" on a built-in or user-made filter spares that block
 and is counted, but does not switch the filter off for the site.
 
@@ -316,7 +356,79 @@ how filter lists have always worked, and it needs nothing from the project.
 5. **Every hidden block names the filter that hid it**, with `show` and
    `not an ad` one click away.
 
-### 5.6 What can still go wrong
+### 5.6 The user's own words (1.0.11)
+
+Not labels: words of the user's own, and every post that has one is hidden like a
+sponsored post, in the user's mode, on every site (`src/words.js`, and the words
+section of `content.js`). A user asked for it under the owner's Facebook post
+(2026-12-10): to hide every post that names someone, or a topic of the day, by a
+few key words. The owner chose, from four mock-ups, two ways in and the rest:
+
+- **Select a word, right-click**: the browser's menu for a selection has *Hide
+  posts with “…” for a week* (`contextMenus`, background.js; the span is the one
+  chosen last). One click hides them, and a note at the bottom of the page says
+  so, changes the span and has *Undo*, which puts back what the word was before.
+  The note also counts the posts that went on that page, or says why none did:
+  the page's address has the word, or no post or list item there has it. The
+  word is added even when the selection is in a frame the extension does not run
+  in; the note then shows in the page itself. On del.dhl.com in Firefox
+  (2026-12-10) the owner's first two clicks on the item did nothing at all, and
+  every one after worked; neither a frame, a sleeping background, a tab opened
+  before the install nor an update over an open tab brought it back in tests.
+  The owner first chose a box that came up under any selection; on seeing it on a
+  real page they chose the menu instead, from three mock-ups (a box after the
+  menu, the span as a submenu, or this), since people select text to copy it.
+  A page cannot reach the menu, and the note's buttons act only on a click the
+  browser says the user made (`isTrusted`).
+- **On a phone** the box stays: Firefox for Android has no menu an extension can
+  add to, so a word selected in a post brings up a box under it, with the span
+  and *Hide*. The note and the box are in a closed shadow root on `<html>`, out of
+  reach of the page's styles and scripts, and keep the selection while they are
+  used.
+- **The popup**: a field to type a word, the span, and the list of words with the
+  time each has left.
+- **The spans** are a week, a month or always, in that order (the owner dropped a
+  day for a month). The one offered is the one chosen last, a week at first
+  (`muteFor`).
+- **What a hidden post looks like** is what the user's mode does with an ad:
+  removed, a bar, an outline. A bar names the word, and its right end, *Stop
+  hiding*, takes the word out.
+- **Where**: every site, unless the extension is off on it or the mode is *left
+  alone*.
+
+A word matches the start of a word, after both are put in lower case without
+accents and with one kind of sigma; a Greek word written with its final ς also
+finds itself without it, so a name in the nominative finds its other cases. A
+post is the list item the word is in, as for a label (`listItem` in blocks.js),
+and no taller than 2.5 screens: a word in a menu or in no list hides nothing,
+and neither does one in what the user is typing. Text is read as the page adds or
+changes it (a MutationObserver with `characterData`), the whole page only when
+the words in force change; text with a word that is in no list yet is tried
+three more times (it may not be laid out). A word the page's address has is left
+alone on that page: the user searched for it, or opened its page. The words are
+`words` in storage, `[{ word, until, added }]`, `until` 0 for always; a word that
+runs out goes at that moment, on every open page.
+
+### 5.7 Languages (1.0.11)
+
+The owner's rule: Greek for Greek users, English for everyone else, and never Greek
+for someone who is not Greek. The browser's language decides, through
+`chrome.i18n`: `_locales/en` is the default and `_locales/el` is used only in a
+browser in Greek. A unit test checks that the English has no Greek letter in it,
+that both have every text, and that what shows before a translation arrives
+(the pages' markup, the page styles' own words) is English. The store listings and
+the manifest's name and description are not translated.
+
+The pages name each text with `data-i18n` (`src/i18n.js`). The page styles
+(`content.css`) cannot ask for a translation, so each phrase they write is a CSS
+property with the English as its fallback, `var(--unsponsored-bar, "post hidden ·
+Show")`; in a browser in another language the content script sets those
+properties on `<html>`, the first time it marks something on the page. "Yes" and
+"No" at the end of a question are a picture, drawn in the content script in that
+language. The bar's right end is as wide as its words need (`barZone`: 96px in
+English, 120 in Greek), and so is the part of it a click counts as "not an ad".
+
+### 5.8 What can still go wrong
 
 | what | result |
 |---|---|
@@ -456,6 +568,14 @@ innermost fixed element at the bottom of the screen, at most 160px high, whose
 short text is one of those two. Not by width: held sideways, the page kept the
 bar as wide as the upright screen. It stops with the rest of the extension when
 the site is switched off.
+
+*Then (2026-12-10, 1.0.11): what sat over the bar comes down.* On a group the
+owner had not joined, "Join group" is a container fixed above the bottom one
+(`.fixed-container.above-bottom`, `bottom: 67px`, the bar's height), so with the
+bar hidden it floated 67px over the edge of the screen with the feed showing
+under it. While the bottom container is the hidden bar, a rule in content.css
+(`:has()`) sets it at the edge; with the switch off it goes back over the bar.
+Checked on the owner's phone (Firefox 161).
 
 *Fix (2026-12-08, 1.0.5): 22222 is any container fixed to the bottom, not the
 banner's.* With 1.0.4 the owner tapped a post's "..." and got only the grey
@@ -661,13 +781,101 @@ Harness: `shop.localhost`, the same layout (in Greek; the icon drawn after
 sees none of the labels on screen, the filter for "Ad" stays on probation, and
 "Διαφήμιση" goes on probation from the footer.
 
-*Not fixed:* the cards of a row in Skroutz's grid are as tall as the tallest,
-so a label low in a card sits at different distances from the card's bottom
-(4–74px on one page). A found filter reaches 24px past the distance seen most
-often, 55px by the distances measured there, and one promoted product in twelve
-was beyond it. The
-brand shelf, a video and products the width of the list, is no entry of a
-list, so it stays.
+*Not fixed then (fixed in 1.0.11, below):* the cards of a row in Skroutz's grid
+are as tall as the tallest, so a label low in a card sits at different distances
+from the card's bottom (4–74px on one page). A found filter reaches 24px past the
+distance seen most often, 55px by the distances measured there, and one promoted
+product in twelve was beyond it.
+
+*Skroutz again (the same day): shelves, and a label at the other edge.* On a
+search for cables, the only ad was a shelf of sponsored products, "Προτεινόμενα
+προϊόντα" with the same pill by its heading, between the rows of cards and as
+wide as a row; on another page, a brand's shelf (a video and products) with the
+pill at its foot. Neither was hidden: nothing beside a shelf is as wide, so it
+was no entry of a list; and the cable shelf's label is at the top, while the
+filter the cards taught is at the bottom, and a label had one filter per site.
+A block as wide as the rows of a grid it sits in, with at least two full rows
+of two or more narrower entries, is now an entry of that grid, and in *remove*
+mode it goes entirely, as a card does, since a box left behind would still take
+a row and its gaps. A label can now have a filter at each edge (§2, §5.3). With
+the filter for the cards confirmed, the cable shelf, 1205px against the cards'
+283px, teaches the second filter. Harness: `shop.localhost` has both shelves,
+and with `?discover` the cable one only, since on a page with both the shelf
+with the label at the top is a block of the width the label is known in at the
+bottom, and is not learned from there (it is, on any page without the other).
+
+*Skroutz, surfed (the same day, 1.0.11 in the owner's Chrome, remove mode):* six
+pages. On the lists (air fryers, men's jackets, phones) every promoted product
+was caught, and the brands' shelves; the footer's "Διαφήμιση" stayed alone. Two
+gaps:
+
+- *Half cards.* In a stretched row, a label beyond the reach of its card's box
+  was in reach of the box of the card's text, which stacks with the picture and
+  the cart button like the entries of a list, so that part alone was hidden: a
+  picture and a cart button were left (4 cards of 12 on one page, 2 of 12 on
+  another; since 1.0.10). Now the distance from a block's bottom is measured from
+  where its content ends (the lowest child in the flow), unless the label is
+  below that; and a part of a card in a grid or a row is never the block. The
+  shop harness has a card with a long description in its first row, which puts
+  the promoted cards' labels 70px or so above the bottom of their boxes.
+- *The front page.* A masonry of 152 cards, 47 with "Ad", none caught: there the
+  label is 11px and above the product's name, 66–115px from the card's bottom,
+  and the filter the lists taught reached 40px. A found filter now grows: when
+  the reader finds its label in a list item nearer the filter's edge, beyond its
+  reach but within 130px, it points the eye there and tells it how the label is
+  painted; when the eye has seen the label so, standing alone, in two blocks of
+  the page, the filter reaches 24px past the furthest (`farther` in content.js,
+  `reachFurther` in discovery.js; found filters only, never past 154px). Since
+  the owner asked to be asked (§5.3), a confirmed filter asks first: those
+  blocks get the question, and **Yes** makes the filter reach that far. The eye
+  missed this label at first: the dot of its "i", 25 levels from the
+  background, touched the ring through a pixel of anti-aliasing, so the icon
+  read as an empty ring, a letter like O. What is inside a shape is now also
+  found by following its outline through ink only (40 levels), 2px or more
+  inside its edges. `test/fixtures/skroutz-front-ad.json` is that label, captured
+  1:1; without the "i" it is still no label. Harness: `shop.localhost/?home`.
+  On the real front page afterwards the filter grew to 137px and all 47 went,
+  nothing else did. Two had been scrolled past before it grew; the reader reads
+  near the screen, so they went when scrolled back to, and on later visits all
+  go at once. The lists kept 12 of 12, whole cards, and both brands' shelves.
+
+*Banners (the owner, the same day):* over the air fryers, a sponsor's picture
+(Fairy, 1500x172) with "Ad ⓘ" in its bottom right corner, the same pill as the
+cards', stayed: it is no entry of a list (the band it sits in is wider than the
+page's main part, and the shop's own offer under it is its only sibling), and a
+found filter hid list items only. Now a found filter, once confirmed, also asks
+about a banner (`banner` in blocks.js, `bannerFor` in content.js), and **Yes**
+holds for the site's banners with that label: the smallest box
+around the label at least 250x50, no higher than 40% of the window, with the
+label within 80px of the filter's edge (and within its reach), and the wrappers
+about it that are as wide; never when the label is in a list item. Both the
+reader and the eye have to see the label standing alone there: the eye alone took
+the harness's result line ("Ad bottom: confirmed, ...", the word first on its
+line, in a box 300px wide) for a banner. What a banner matches is not evidence
+for the filter, which was judged on lists; and "not an ad" on one stops the
+filter taking banners on the site (`notABanner`), not the filter. Only the picture
+goes, not the offer under it. Harness: `shop.localhost/?discover&banner`.
+
+On the real page that was not enough, twice over. The banner's "Ad" is not the
+cards': white, weight 600, on a translucent dark pill laid over the picture.
+- The reader took it for invisible: it compared the text's colour with the first
+  solid background among its ancestors, the white page, and white on white is
+  nothing to see. What is under a label is not always an ancestor; now, on
+  screen, it asks the browser what is painted under the label, and a picture
+  there (an image, a canvas, a background image) before any solid colour means
+  the colours are not compared (`overPicture` in reader.js; since 1.0.0).
+- The eye scored it 0.87: text is anti-aliased one way light on dark and another
+  dark on light, and the words were drawn dark on white. The reader now says
+  when a label's letters are light, and such a label is drawn white on black
+  (`light`; 0.98). `test/fixtures/skroutz-banner-ad.json` is that label, 1:1.
+The harness's banner has both: a white label on a dark pill, over a picture.
+
+Left alone: a full-width offer at the top of a list ("Κέρδισε 30€ κουπόνι με τη
+Snappi · Ad") when it has the label itself, as on the day of the survey: it is a
+line 38px high, lower than a banner; and shelves headed "Προτεινόμενα και
+χορηγούμενα προϊόντα" (recommended and sponsored), which mix paid and unpaid
+products without saying which is which. One of them, "Παρόμοια προϊόντα" on a
+product's page, is 120 products long.
 
 *Not verified:* any other real site. On Facebook and on a search results page
 with no labelled ads the extension correctly found nothing. *Known gaps:*
@@ -734,6 +942,8 @@ eye off; that is why this is the fallback and not the first choice.
 Whatever Facebook labels as paid outside the feed (Marketplace, video,
 groups), and the label in other languages, as each case is found.
 *Done when:* each case found is hidden with no wrongly hidden post.
+
+**Done in 1.0.11 — the user's own words** (§5.6), and the extension in Greek (§5.7).
 
 **Later, only if asked for — User filters.**
 One path, not the full §4: select the word, right-click, "hide posts labelled

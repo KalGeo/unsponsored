@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Unsponsored",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "Hides sponsored posts your ad blocker misses, on Facebook and other sites. Works beside your regular ad blocker.",
+  "default_locale": "en",
   "homepage_url": "https://github.com/KalGeo/unsponsored",
   "icons": {
     "16": "icons/icon-16.png",
@@ -13,6 +14,7 @@
   },
   "permissions": [
     "storage",
+    "contextMenus",
     "webRequest",
     "webRequestBlocking"
   ],
@@ -49,6 +51,7 @@
         "src/blocks.js",
         "src/reader.js",
         "src/templates.js",
+        "src/words.js",
         "src/content.js"
       ],
       "css": [

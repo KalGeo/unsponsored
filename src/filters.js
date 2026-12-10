@@ -84,11 +84,15 @@ export function validate(raw) {
   return out;
 }
 
-// Identity: site and label only. The other fields are properties measured when the
+// Identity: site, label and edge. The other fields are properties measured when the
 // filter was made, which is what lets independent users arrive at the same filter.
+// The edge is part of it because a site can put the same label at the foot of one
+// kind of ad and at the head of another (Skroutz, 2026-12-10), and each placement
+// earns its place on its own. The usual edge, the top, is left out of the recipe, so
+// filters made before that kept their ids.
 const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 export async function filterId(f) {
-  const text = `v${VERSION}|${f.site}|${normLabel(f.label)}`;
+  const text = `v${VERSION}|${f.site}|${normLabel(f.label)}${f.edge === 'bottom' ? '|bottom' : ''}`;
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   let out = '', acc = 0, bits = 0;
   for (let i = 0; out.length < 16; i++) {
@@ -112,7 +116,7 @@ const mode = (values) => {
 };
 
 // Several valid filters with the same identity, combined into one: the most common
-// edge and scope, the furthest reach, every size seen.
+// edge (they share it, within one identity) and scope, the furthest reach, every size seen.
 export function merge(list) {
   const first = list[0];
   const out = {
@@ -128,7 +132,7 @@ export function merge(list) {
 }
 
 // ---- the store ----------------------------------------------------------------
-// { [id]: { filter, source, state, enabled, created } }, kept in chrome.storage.local
+// { [id]: { filter, source, state, enabled, created, user?, banners?, further? } }, kept in chrome.storage.local
 // by the service worker. These functions change the object they are given and say
 // whether anything changed, so the caller writes only when it has to.
 //
@@ -142,12 +146,34 @@ const startState = (source) => (source === 'found' || source === 'subscribed' ? 
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// A filter that shipped or that the user made says where its label goes on its site,
+// so what the extension is still only trying for the same label there, at the other
+// edge, is dropped (a found filter that has been confirmed stays). Returns the ids dropped.
+function settle(store, filter, keep) {
+  const dropped = [];
+  for (const [id, entry] of Object.entries(store)) {
+    if (id === keep || entry.state !== 'probation' || !(entry.source === 'found' || entry.source === 'subscribed')) continue;
+    if (entry.filter.site === filter.site && normLabel(entry.filter.label) === normLabel(filter.label)) { delete store[id]; dropped.push(id); }
+  }
+  return dropped;
+}
+
 // Adds a filter or folds it into the one already there. The user's own switch
-// (`enabled`) is never touched. Returns { id, changed }, or null for an invalid filter.
+// (`enabled`) is never touched. Returns { id, changed, dropped }, or null for an
+// invalid filter. dropped: ids of filters it took the place of (settle).
 export async function addToStore(store, raw, source, now = Date.now()) {
   const filter = validate(raw);
   if (!filter) return null;
   const id = await filterId(filter);
+  if (source === 'builtin' || source === 'mine') {
+    const dropped = settle(store, filter, id);
+    const r = await put(store, id, filter, source, now);
+    return { ...r, changed: r.changed || dropped.length > 0, dropped };
+  }
+  return { ...(await put(store, id, filter, source, now)), dropped: [] };
+}
+
+async function put(store, id, filter, source, now) {
   const old = store[id];
   if (!old) {
     store[id] = { filter, source, state: startState(source), enabled: true, created: now };
@@ -173,6 +199,24 @@ export async function addToStore(store, raw, source, now = Date.now()) {
   const changed = !same(old.filter, merged);
   old.filter = merged;
   return { id, changed };
+}
+
+// Before 1.0.11 a filter's id did not include its edge. Moves the entries whose id is
+// not the one their filter has now, with what they matched. Says whether any moved.
+export async function rekey(store, evidence) {
+  let moved = false;
+  for (const [id, entry] of Object.entries(store)) {
+    const now = await filterId(entry.filter);
+    if (now === id) continue;
+    if (!store[now]) {
+      store[now] = entry;
+      if (evidence[id]) evidence[now] = evidence[id];
+    }
+    delete store[id];
+    delete evidence[id];
+    moved = true;
+  }
+  return moved;
 }
 
 // Makes the store's built-in filters equal to the pack shipped with this version.
@@ -213,14 +257,27 @@ export function filtersForHost(store, host) {
   const out = [];
   for (const [id, entry] of Object.entries(store)) {
     if (!entry.enabled || entry.state === 'rejected' || !applies(entry.filter.site, host)) continue;
-    out.push({ id, key: normLabel(entry.filter.label), source: entry.source, state: entry.state || 'confirmed', ...entry.filter });
+    out.push({ id, key: normLabel(entry.filter.label), source: entry.source, state: entry.state || 'confirmed', banners: entry.banners, further: entry.further, ...entry.filter });
   }
   return out;
 }
 
-// The labels this host already has an answer for, in any state: nothing to find again.
-export function knownLabels(store, host) {
-  const out = new Set();
-  for (const entry of Object.values(store)) if (applies(entry.filter.site, host)) out.add(normLabel(entry.filter.label));
+// What a host already has for each label, for finding filters: null when there is
+// nothing to find now (a filter for it is on trial, was rejected, shipped or made by
+// the user, or it has one at both edges), else the edges it has a confirmed found
+// filter at and the sizes the label was painted at there. Labels with no filter are
+// not in the map.
+export function placements(store, host) {
+  const out = new Map();
+  for (const entry of Object.values(store)) {
+    if (!applies(entry.filter.site, host)) continue;
+    const key = normLabel(entry.filter.label);
+    if (out.get(key) === null) continue;
+    if (entry.state !== 'confirmed' || entry.source === 'builtin' || entry.source === 'mine') { out.set(key, null); continue; }
+    const p = out.get(key) || { edges: [], sizes: [] };
+    if (!p.edges.includes(entry.filter.edge)) p.edges.push(entry.filter.edge);
+    for (const size of entry.filter.sizes || []) if (!p.sizes.includes(size)) p.sizes.push(size);
+    out.set(key, p.edges.length >= EDGES.length ? null : p);
+  }
   return out;
 }

@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What Unsponsored caught</title>
+<title data-i18n="caughtTitle">What Unsponsored caught</title>
 <style>
   :root { color-scheme: light dark; --ink: #16181d; --paper: #fff; --soft: #eef0f3; --line: #e1e4e9; --dim: #5b616e; --bar: #ffd43b; }
   @media (prefers-color-scheme: dark) { :root { --ink: #f4f5f7; --paper: #1d1f24; --soft: #2b2d33; --line: #3a3d45; --dim: #b3b8c2; } }
@@ -23,11 +23,12 @@
 <main>
   <header>
     <img src="../icons/icon-48.png" width="48" height="48" alt="">
-    <h1>What Unsponsored caught</h1>
+    <h1 data-i18n="caughtTitle">What Unsponsored caught</h1>
   </header>
   <p id="summary"></p>
   <table id="sites" hidden><tbody></tbody></table>
-  <p class="dim">Counted on this device only: nothing is sent anywhere, and nothing is counted in a private window. A post counts each time a page shows it, so the same post seen on two visits counts twice.</p>
-  <p><button id="clear" hidden>Clear the count</button></p>
+  <p class="dim" data-i18n="caughtNote">Counted on this device only: nothing is sent anywhere, and nothing is counted in a private window. A post counts each time a page shows it, so the same post seen on two visits counts twice.</p>
+  <p><button id="clear" hidden data-i18n="clearCount">Clear the count</button></p>
 </main>
+<script src="i18n.js"></script>
 <script src="caught.js"></script>

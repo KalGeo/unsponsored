@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unsponsored settings</title>
+<title data-i18n="optionsTitle">Unsponsored settings</title>
 <!--
   The add-on's settings page: in Firefox for Android it is "Settings" under the gear
   beside Unsponsored in the menu, on a desktop the add-on's options. The same choices
@@ -39,39 +39,40 @@
   </header>
 
   <fieldset>
-    <legend>A sponsored post is</legend>
+    <legend data-i18n="modeLegend">A sponsored post is</legend>
     <div class="modes">
-      <label><input type="radio" name="mode" value="hide"> Removed</label>
-      <label><input type="radio" name="mode" value="collapse"> Folded to a bar</label>
-      <label><input type="radio" name="mode" value="highlight"> Outlined</label>
-      <label><input type="radio" name="mode" value="off"> Left alone</label>
+      <label><input type="radio" name="mode" value="hide"> <span data-i18n="modeHide">Removed</span></label>
+      <label><input type="radio" name="mode" value="collapse"> <span data-i18n="modeCollapse">Folded to a bar</span></label>
+      <label><input type="radio" name="mode" value="highlight"> <span data-i18n="modeHighlight">Outlined</span></label>
+      <label><input type="radio" name="mode" value="off"> <span data-i18n="modeOff">Left alone</span></label>
     </div>
   </fieldset>
 
   <fieldset id="facebook" hidden>
     <legend>Facebook</legend>
     <label class="row">
-      <span>Hide the “Open app” banner<small>The bar at the bottom of the page that asks you to open the Facebook app.</small></span>
+      <span><span data-i18n="fbAppBanner">Hide the “Open app” banner</span><small data-i18n="fbAppBannerNote">The bar at the bottom of the page that asks you to open the Facebook app.</small></span>
       <input type="checkbox" id="hideAppBanner">
     </label>
     <label class="row">
-      <span>Open Messenger in the browser<small>Your messages open here, in Facebook's computer version, instead of asking for the Messenger app.</small></span>
+      <span><span data-i18n="fbMessenger">Open Messenger in the browser</span><small data-i18n="fbMessengerNote">Your messages open here, in Facebook's computer version, instead of asking for the Messenger app.</small></span>
       <input type="checkbox" id="messengerInBrowser">
     </label>
     <label class="row">
-      <span>Home-screen icon opens in Firefox<small>Facebook added to your home screen opens in a Firefox tab, not in a window of its own. If you added it before, remove the icon and add it again from Firefox's menu.</small></span>
+      <span><span data-i18n="fbHomeScreen">Home-screen icon opens in Firefox</span><small data-i18n="fbHomeScreenNote">Facebook added to your home screen opens in a Firefox tab, not in a window of its own. If you added it before, remove the icon and add it again from Firefox's menu.</small></span>
       <input type="checkbox" id="homeScreenInFirefox">
     </label>
     <label class="row">
-      <span>Select and copy text<small>Facebook does not let you select the text of a post. With this on, press and hold on it to select as much as you like, then copy. Comments have their own Copy in Facebook's menu when you press and hold on them.</small></span>
+      <span><span data-i18n="fbSelect">Select and copy text</span><small data-i18n="fbSelectNote">Facebook does not let you select the text of a post. With this on, press and hold on it to select as much as you like, then copy. Comments have their own Copy in Facebook's menu when you press and hold on them.</small></span>
       <input type="checkbox" id="selectText">
     </label>
     <label class="row">
-      <span>A bar under reels<small>Shows how far a reel has played. Hold your finger on it and move it, to go back or forward.</small></span>
+      <span><span data-i18n="fbVideoBar">A bar under reels</span><small data-i18n="fbVideoBarNote">Shows how far a reel has played. Hold your finger on it and move it, to go back or forward.</small></span>
       <input type="checkbox" id="videoBar">
     </label>
   </fieldset>
 
-  <footer>Switching it off for one site, and what it found there, are in the popup: tap Unsponsored in the menu.</footer>
+  <footer data-i18n="optionsFooter">Switching it off for one site, and what it found there, are in the popup: tap Unsponsored in the menu.</footer>
 </main>
+<script src="i18n.js"></script>
 <script src="options.js"></script>

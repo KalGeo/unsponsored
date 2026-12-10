@@ -83,6 +83,21 @@
     return true;
   }
 
+  // Is there a picture under the point, before any flat colour, other than what `el`
+  // paints itself? Only on screen; off it nobody can tell.
+  function overPicture(el, cx, cy) {
+    if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) return false;
+    for (const e of document.elementsFromPoint(cx, cy)) {
+      if (el.contains(e)) continue;
+      if (OPAQUE_TAGS.has(e.tagName)) return true;
+      const cs = getComputedStyle(e);
+      if (cs.backgroundImage !== 'none') return true;
+      const b = parseColor(cs.backgroundColor);
+      if (b && b.a > 0.6) return false;
+    }
+    return false;
+  }
+
   // Would a person see something painted by `el` at rect `r`?
   function visible(el, r) {
     const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
@@ -106,7 +121,12 @@
         if (b && b.a > 0.6) bg = b;
       }
     }
-    if (ink && bg && Math.abs(ink.l - bg.l) < 22) return false;   // same colour as what is behind it
+    // Same colour as what is behind it? Behind it is what the browser paints there,
+    // which need not be an ancestor's colour: Skroutz lays its white "Ad" over its
+    // sponsor's picture, in a box of its own on a white page, and the reader took the
+    // label for white on white (2026-12-10). So on screen, what is under the label is
+    // asked for, and a picture there settles it.
+    if (ink && bg && Math.abs(ink.l - bg.l) < 22 && !overPicture(el, cx, cy)) return false;
 
     // Covered by something opaque? Only testable for points inside the viewport.
     if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) return true;
@@ -288,6 +308,15 @@
   // How a word in an ordinary text node is painted, so the eye can draw the same
   // thing: the word after text-transform, and its font. Null for labels drawn some
   // other way (SVG, generated content), where the element's font is not the label's.
+  // Light letters, which are drawn on something darker. Text is anti-aliased one way
+  // light on dark and another dark on light: Skroutz's white "Ad" on its sponsor's
+  // banner scored 0.87 against the word drawn dark on white, 0.98 drawn light on
+  // dark (2026-12-10). So the eye draws such a label light on dark (templates.js).
+  function light(color) {
+    const m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(color || '');
+    return !!m && 0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3] > 160;
+  }
+
   function paintedAs(w) {
     if (w.first !== w.last || w.first.nodeType !== 3) return null;
     const cs = getComputedStyle(w.el);
@@ -297,10 +326,12 @@
     if (cs.textTransform === 'uppercase') text = text.toUpperCase();
     else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
     else if (cs.textTransform === 'capitalize') text = text.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
-    return {
+    const out = {
       text, size, family: cs.fontFamily, weight: +cs.fontWeight || 400,
       italic: cs.fontStyle !== 'normal', spacing: parseFloat(cs.letterSpacing) || 0,
     };
+    if (light(cs.color)) out.light = true;
+    return out;
   }
 
   U.reader = {

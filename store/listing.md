@@ -22,7 +22,9 @@ it says so.
 > finds that word and hides the post it belongs to.
 >
 > • Built for Facebook. On other sites it works the label out by itself, and
-> folds a post into a bar you can undo before it hides anything for good.
+> asks you before it hides anything: your answer holds for the whole site.
+> • Hides posts with your own words too: select a word and right-click it, or
+> type it, for a week, a month or always.
 > • Keep your ad blocker. This does the one job it cannot.
 > • It will not catch every one. It hides posts a site labels as paid, and it
 > can miss some.
@@ -49,7 +51,9 @@ tracking").
 > finds that word and hides the post it belongs to.
 >
 > • Built for Facebook. On other sites it works the label out by itself, and
-> folds a post into a bar you can undo before it hides anything for good.
+> asks you before it hides anything: your answer holds for the whole site.
+> • Hides posts with your own words too: select a word and right-click it, or
+> type it, for a week, a month or always.
 > • Keep your ad blocker. This does the one job it cannot.
 > • It will not catch every one. It hides posts a site labels as paid, and it
 > can miss some.
@@ -124,6 +128,10 @@ recommends 1280×800.
 
 - `storage`: keeps the user's settings and, per site, the label found there
   and how often it was seen. Stored locally only.
+- `contextMenus` (from 1.0.11): adds one item to the menu of selected text,
+  "Hide posts with “…”", with which the user hides the posts that contain a word
+  they choose. The extension reads the selected text only when the user clicks
+  that item.
 - Host permission, all sites: the extension looks for labelled sponsored posts
   on whatever site the user is reading, so the sites cannot be listed in
   advance. It also needs the active tab's site permission to call
@@ -291,5 +299,44 @@ purposes, or used for credit).
   and the owner's Chrome folded that column of links into a bar
   (docs/DESIGN.md). In remove mode, the bar over an ad whose label is still on
   trial now says what comes next: "After a few more sightings, ads like this
-  disappear without a bar." For both stores; on the Chrome Web Store it takes the
-  place of 1.0.9 once 1.0.6's review is done. No new permissions.
+  disappear without this note." Not submitted: 1.0.11 followed the same day and
+  includes it.
+- 1.0.11: Skroutz's shelves. A shelf of sponsored products as wide as a row of
+  the product grid ("Προτεινόμενα προϊόντα · Ad", and a brand's shelf) is now an
+  entry of the grid, and goes entirely in remove mode. A label can now have a
+  filter at each edge: once the filter found for the cards (label at the bottom)
+  is confirmed, the same pill at the top of a shelf, on a block of another
+  width, starts a second one on trial. A filter's id now includes its edge; ids
+  of filters at the top are unchanged, those at the bottom move with their
+  record on the first start (docs/DESIGN.md §2). Then, from the owner's request
+  to surf Skroutz: a promoted product in a stretched row is hidden whole, no
+  longer its text alone (picture and cart button were left); and Skroutz's front
+  page, where "Ad" is smaller and further from the card's bottom, is caught: a
+  found filter now grows when the eye sees its label a little further, in two
+  entries, and the eye sees a faint circled "i" after a small label. And a
+  sponsor's banner over a shop's list (Skroutz's, with the same "Ad"): a
+  confirmed filter now takes a low, wide banner with its label by the edge,
+  when the reader and the eye both see the label there. The reader no longer takes light text over a picture
+  for invisible, and the eye draws a light label light on dark. Last, at the
+  owner's request: what the extension is not sure about, it no longer decides
+  alone. A filter it found, a banner, a label further from the edge than usual:
+  the block stays as the site drew it, with "Is this an ad? Yes / No" across its
+  top, until the user answers, and the answer holds for every one like it on
+  the site (the popup shows it, and changes it). Filters confirmed before stay
+  confirmed. The store descriptions say so instead of the bar. Then, from a
+  user's request under the owner's Facebook post: posts with the user's own
+  words are hidden too, in the user's mode, on every site. A word selected and
+  right-clicked has "Hide posts with “…” for a week" (a week, a month or always:
+  the span chosen last), and a note on the page then changes the span or undoes
+  it; on Firefox for Android, which has no such menu, selecting a word in a post
+  offers it. The popup has a list of the words. Capitals and accents do not
+  matter, and a word finds the words it starts. And the extension speaks Greek
+  in a Greek browser, English everywhere else (_locales; the manifest's name and
+  description, and the store listings, stay English). The store descriptions
+  gain a line on the words. On the phone, what Facebook keeps over the "Open
+  app" bar, such as a group's "Join group", comes down to the edge of the
+  screen while the bar is hidden. For both
+  stores, with all of 1.0.10; on the Chrome Web Store it takes the place of
+  1.0.9 once 1.0.6's review is done. One new permission, `contextMenus`, for
+  the menu (its justification is above); it is not one of those that show the
+  user a warning, so the update installs without asking.

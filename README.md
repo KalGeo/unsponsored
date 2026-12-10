@@ -125,7 +125,15 @@ within the filter's reach of the filter's edge, which is what separates a post's
 label from the same word in a comment or a headline. When a list sits inside an
 entry of a taller one (Reddit's comments, in the page's column next to the
 post), the label may sit by the edge of an inner entry only; then that entry is
-the block.
+the block, unless it is part of a card in a grid (a card's picture, text and
+button stack like a list; hiding the text alone would leave the rest). A block
+as wide as the rows of a grid it sits in (a shop's shelf of sponsored products
+between rows of product cards) is an entry of that grid. A grid makes the cards
+of a row as tall as the tallest, so the distance from a block's bottom is
+measured from where its content ends. A filter the extension found and
+confirmed on a site also asks about a banner there: an ad that is no entry of
+any list, low and wide, with the label right by its edge, when both the reader
+and the eye see the label standing alone in it.
 
 ### Other sites: finding the filter
 
@@ -136,20 +144,69 @@ edge of an entry in a list, anywhere but the page's footer (where "Advertising"
 is a link for advertisers). If it finds one, that site gets a filter *on
 probation* (`src/discovery.js`):
 
-- On probation the eye decides. A post is touched only after its label has
-  been seen on a screenshot, and then it folds into a bar that says what
-  happened, with **Show** and **Not an ad**. Nothing vanishes on a first
-  impression. In *remove* mode the bar also says that after a few more
-  sightings ads like it disappear without one.
-- After three labels seen by the eye, on two separate visits, with the word on
-  no more than half of the list's entries, the filter is confirmed and your
-  chosen mode applies.
+- On probation nothing is hidden: the extension asks. Once the eye has seen a
+  post's label on a screenshot, the post gets a strip across its top, **Is
+  this an ad?** with **Yes** and **No**, and otherwise stays as the site drew
+  it, until you answer. Only a click of yours answers; the page cannot.
+- Your answer holds for every post like it on that site. **Yes**, and your
+  chosen mode applies to all of them from then on; **No**, and the filter is
+  dropped for that site. The popup lists the site's labels with what you said,
+  and changes it.
 - If the word turns out to be on most entries (a classifieds site where every
-  entry says "Ad"), or you click **Not an ad** once, the filter is dropped
-  for that site and not tried again. *Forget what was learned on this site* in
-  the popup undoes that.
+  entry says "Ad"), the filter is dropped without asking. *Forget what was
+  learned on this site* in the popup undoes that, and a dropped filter.
+- Once confirmed, the same word is also looked for at the other edge, for a
+  second filter that asks the same way: a shop can label its product cards at
+  the bottom and a shelf of sponsored products at the top. It counts there only
+  painted at the label's size and on a block of another width than the ones the
+  label is known on, so a comment saying "Ad" at the foot of a post is not
+  taken for one.
+- A found filter reaches a little past where its label was seen. If the eye
+  sees the label, standing alone, a little further from the same edge in two
+  entries of a page (a shop's front page puts it above the product's name),
+  those entries ask too, and **Yes** makes the filter reach that far, up to
+  about 150px. So does a banner with the label (above): **Yes** there holds
+  for the site's banners.
 
 Nothing is downloaded or shared for this. Every install works it out alone.
+
+### Your own words
+
+Posts that have one of your own words are hidden too, the way sponsored posts
+are (your chosen mode), on every site (`src/words.js`). A user asked for it on
+Facebook: to hide every post that names someone, or a topic of the day.
+
+- **From a page**: select a word, or a few, right-click and choose **Hide
+  posts with “…” for a week**. Every post with it goes, and a note at the
+  bottom of the page says so and how many went on that page (or why none
+  did), changes the span (**a week**, **a month** or **always**) and has
+  **Undo**. The span is the one you chose last (a week at
+  first). Only the browser's menu adds a word this way; the page cannot.
+- **On a phone**: Firefox for Android has no such menu, so there selecting a
+  word in a post brings up a small box under it that offers the same, with
+  the span.
+- **From the popup**: type the word under *Also hide posts with*. The list
+  there shows each word with the time it has left, and **×** takes it out.
+- A word matches the start of a word, whatever its capitals and accents:
+  "τσουνη" hides "Τσούνη" and "ΤΣΟΥΝΗ", "elect" hides "election" and
+  "elections". A Greek word written with its final ς also finds its other
+  cases ("Τσούνης" finds "του Τσούνη"). Several words are a phrase.
+- The post is the item of a list the word is in (a post in a feed, a card in a
+  grid, comments included); a word anywhere else, such as in a menu, hides
+  nothing. Text in pictures is not read.
+- On a page whose address has the word (you searched for it, or opened its
+  page), that word is left alone.
+- A folded post says which word hid it; its right end, **Stop hiding**, takes
+  the word out.
+
+### Languages
+
+Everything the extension writes is in the browser's language: Greek in a Greek
+browser, English in any other (`_locales/`). English is the default, and a test
+checks that no Greek letter is in it (`test/locales.test.mjs`). The pages name
+their texts with `data-i18n` attributes (`src/i18n.js`); the page styles write
+English, and in a Greek browser the content script sets their words on the
+page's `<html>` as CSS properties (`localize` in `src/content.js`).
 
 ### What Facebook does (measured 2026-11-30)
 
@@ -181,8 +238,14 @@ filters:
   among the related posts at the side.
 - `http://shop.localhost:8377/` — a shop's products laid out the way Skroutz lays
   them out, in Greek: "Ad" in a pill near the bottom of a card with an ⓘ icon
-  after it, and "Διαφήμιση" in the page's footer, which is not a label
-  (`?discover` to have the extension find "Ad" by itself).
+  after it, the same pill at the top of a shelf of sponsored products and at the
+  bottom of a brand's shelf, both as wide as a row, and "Διαφήμιση" in the
+  page's footer, which is not a label (`?discover` to have the extension find
+  "Ad" by itself, at the bottom and then at the top; `?home` for the shop's front
+  page, a masonry with the label smaller and further from the bottom, which the
+  found filter asks about, then grows to reach; `?banner` for a sponsor's
+  banner over the list, white "Ad" on a dark pill over a picture, which only a
+  confirmed filter asks about).
 
 All plant the label word where it must not count (inside a sentence, split
 across elements, at the wrong edge, inside a picture). Each page reports two
@@ -195,20 +258,30 @@ things in the box at its bottom-left corner:
   mode (a removed block is gone before the eye can look).
 
 The grid page has variants for the extension finding a filter by itself, with
-nothing installed: `?discover` (add `&fresh` to forget the site first; load it
-twice to see bars, then removal), `?all` (the word on every card: rejected),
+nothing installed: `?discover` (add `&fresh` to forget the site first; the
+cards the eye has seen ask, and your answer holds for the rest), `?all` (the word on every card: rejected),
 `?none` (the word nowhere: nothing happens), `?caps` (the label in capitals,
 spaced, in another font), `?wrapped` (every card alone inside wrappers that
 have no box, the way LinkedIn builds its feed; works with and without
 `&discover`), `?rows` (cards side by side in rows that scroll sideways, the
 way Wolt lists restaurants: the label belongs to its card, not to the row). The box then shows the filter's state and what
-happened to the ads.
+happened to the ads. `?words` sets a word of the user's own, "Sport", on three
+cards and in the menu (only the cards go); `?words&menu` selects "bakery" in a
+card's title, then does what the right-click menu's item does (a dev command);
+`?words&clear` sets none.
 
 `npm run firefox` needs geckodriver (it ships with Firefox's snap). It starts a
 Firefox of its own with a throwaway profile, loads the extension as a temporary
 add-on, and checks that the extension finds the grid's and the shop's filters
-by itself and confirms them on the second visit (learning nothing from the
-shop's footer), passes the feed, the grid, the column and the shop, and keeps
+by itself and asks (learning nothing from the shop's footer); that a real click
+on **No** leaves the grid's cards alone for good and, once the site is
+forgotten, **Yes** hides them all; that the shop asks about its shelf once its
+cards are answered, then about the banner and the front page's further
+labels, and that each **Yes** holds for the rest; that a word of the user's
+own hides the grid's cards that have it and not the menu, that selecting a
+word offers nothing on a computer, that the right-click menu's item hides the
+cards with it and a real click on **Undo** in the note shows them again; then it
+passes the feed, the grid, the column and the shop, and keeps
 the screen still on `virtual.html` (http://virtual.localhost:8377/), a
 feed laid out the way m.facebook.com's is: it counts every post at a height it
 computed itself and swaps posts far above the screen for spacers that high, so

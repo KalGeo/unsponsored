@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / 'dist'
-KEEP = ['src', 'packs']                                  # whole folders
+KEEP = ['src', 'packs', '_locales']                      # whole folders
 ICONS = sorted((ROOT / 'icons').glob('icon-*.png'))      # only what the manifest names
 
 

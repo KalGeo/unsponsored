@@ -1,13 +1,16 @@
 // How the extension finds a site's filter by itself (docs/DESIGN.md §5.3).
 //
-// The pages report what they see; this module decides. A word from the ad
+// The pages report what they see; this module keeps the record. A word from the ad
 // vocabulary that stands alone near the edge of a list item makes a candidate
-// filter, on probation. On probation a block is hidden only after the eye has seen
-// the label on screen, and only as a bar. Enough of that on separate visits
-// confirms the filter; too many matches, or one "not an ad", rejects it.
+// filter, on probation. On probation nothing is hidden: a block whose label the eye
+// has seen on screen asks the user whether it is an ad, and the answer settles the
+// filter for the site, either way, until the user changes it (answered). Only too
+// many matches (the word on most of a list's items) drops a filter without asking.
+// Until 1.0.11 three sightings on two visits confirmed a filter by itself; the owner
+// wanted to be the one who says when the extension is not sure (2026-12-10).
 //
 // Pure module: used by the service worker and, in node, by the tests.
-import { canonSite } from './filters.js';
+import { canonSite, validate } from './filters.js';
 
 export const RULES = {
   maxOffset: 130,       // px from the block's edge within which a word can be its label
@@ -61,10 +64,11 @@ export function observe(entry, ev, { seen = 0, hits = 0, items = 0, load = '' },
     if (load && load !== ev.lastLoad && (seen || hits)) { ev.loads++; ev.lastLoad = load; }
     const tooMany = ev.seen > ev.items * RULES.maxShare;
     if (tooMany && ev.items >= RULES.minItems) entry.state = 'rejected';
-    else if (!tooMany && ev.hits >= RULES.minHits && ev.loads >= RULES.minLoads) entry.state = 'confirmed';
     return entry.state;
   }
 
+  // What the user said stands, whatever the filter goes on to match.
+  if (entry.user) return entry.state;
   // Confirmed: keep it honest. If it starts matching most of what it sees, try it again.
   ev.recentSeen += seen;
   ev.recentItems += items;
@@ -79,10 +83,69 @@ export function observe(entry, ev, { seen = 0, hits = 0, items = 0, load = '' },
   return entry.state;
 }
 
+// A page's eye saw a found filter's label, standing alone, further from the filter's
+// edge than the filter reaches, in two blocks of a list (content.js, farther): `offset`
+// px at most, painted at `size` px. A filter on trial, which asks about everything it
+// takes, is made to reach that far, with the usual room, up to maxOffset, and the size
+// is added to its hints. A confirmed one asks first: `further` is how far it would
+// reach, until the user answers (answered); once they said no, it stays where it is.
+// Says whether anything changed.
+export function reachFurther(entry, offset, size) {
+  if (!judged(entry) || entry.state === 'rejected' || entry.further === false) return false;
+  if (typeof offset !== 'number' || !Number.isFinite(offset) || offset < 0 || offset > RULES.maxOffset) return false;
+  const f = entry.filter;
+  const reach = Math.ceil(offset) + RULES.reachPad;
+  if (reach <= f.reach) return false;
+  if (entry.state === 'confirmed') {
+    if (reach <= (entry.further || 0)) return false;
+    entry.further = reach;
+    return true;
+  }
+  const raw = { ...f, reach };
+  if (f.sizes && typeof size === 'number' && size >= 8 && size <= 40) raw.sizes = [...f.sizes, Math.round(size)];
+  const next = validate(raw);
+  if (!next || JSON.stringify(next) === JSON.stringify(f)) return false;
+  entry.filter = next;
+  return true;
+}
+
 // The user said a hidden block was not an ad. A filter the extension found by itself
 // is dropped for that site; one the user made or that shipped is only noted.
 export function notAnAd(entry, ev) {
   ev.wrong++;
   if (judged(entry)) entry.state = 'rejected';
   return entry.state;
+}
+
+// The user answered a question on a page, or changed an answer in the popup: whether
+// what a filter takes there is an ad. kind: 'item' (what it takes in lists: the filter
+// itself), 'banner' (banners with its label), 'further' (blocks a little further from
+// its edge than it reaches). Holds for the whole site, until the user changes it.
+// Says whether anything changed.
+export function answered(entry, kind, yes, ev) {
+  if (!yes) ev.wrong++;
+  const before = JSON.stringify(entry);
+  if (kind === 'banner') entry.banners = !!yes;
+  else if (kind === 'further') {
+    if (!yes) entry.further = false;
+    else if (typeof entry.further === 'number') {
+      const next = validate({ ...entry.filter, reach: Math.max(entry.filter.reach, entry.further) });
+      if (next) entry.filter = next;
+      delete entry.further;
+    }
+  } else {
+    entry.state = yes ? 'confirmed' : 'rejected';
+    entry.user = true;
+  }
+  return JSON.stringify(entry) !== before;
+}
+
+// The user said a banner a filter hid was not an ad (content.js, bannerFor). The
+// filter keeps what it takes in lists, where it was judged; it takes no banners on
+// that site again. Says whether that changed.
+export function notABanner(entry, ev) {
+  ev.wrong++;
+  if (entry.banners === false) return false;
+  entry.banners = false;
+  return true;
 }

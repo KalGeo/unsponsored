@@ -37,10 +37,25 @@
   #caughtLine { margin: 0; }
   #caughtLine b { font-variant-numeric: tabular-nums; }
   #caughtLine button.link { margin: 0; }
+  #filters button.link { margin: 0 0 0 2px; }
   button.link { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--dim); text-decoration: underline; cursor: pointer; }
 
-  #tabCount { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); color: var(--dim); }
-  #tabCount b { font-size: 20px; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #tabCount, #tabWords { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); color: var(--dim); }
+  #tabWords { margin-top: 6px; }
+  #tabCount b, #tabWords b { font-size: 20px; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  #wordForm { display: flex; gap: 6px; }
+  #wordForm input { flex: 1 1 auto; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+  #wordForm button { padding: 0 12px; border: 0; border-radius: 8px; background: #16181d; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .spans { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--dim); }
+  .spans button { min-height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+  .spans button[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: #16181d; font-weight: 600; }
+  #words { margin-top: 8px; }
+  #words:empty { display: none; }
+  #words li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 10px; }
+  #words b { font-weight: 600; }
+  #words button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--line); color: var(--dim); font: 14px/22px system-ui, sans-serif; cursor: pointer; }
+  #wordsBox .hint { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   #note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   #note.error { color: #d92d20; }
 
@@ -60,62 +75,82 @@
   <img src="../icons/icon-32.png" width="32" height="32" alt="">
   <div>
     <h1>Unsponsored</h1>
-    <p id="what">Works beside your ad blocker</p>
+    <p id="what" data-i18n="what">Works beside your ad blocker</p>
   </div>
 </header>
 
 <section id="access" hidden>
-  <p><b>Not working yet.</b> To hide sponsored posts, it needs access to the pages you open. It only checks them for labels such as “Sponsored”, on this device, and sends nothing anywhere.</p>
-  <button id="allow">Allow on all sites</button>
+  <p><b data-i18n="accessTitle">Not working yet.</b> <span data-i18n="accessText">To hide sponsored posts, it needs access to the pages you open. It only checks them for labels such as “Sponsored”, on this device, and sends nothing anywhere.</span></p>
+  <button id="allow" data-i18n="allowAll">Allow on all sites</button>
 </section>
 
 <fieldset>
-  <legend>A sponsored post is</legend>
+  <legend data-i18n="modeLegend">A sponsored post is</legend>
   <div class="modes">
-    <label><input type="radio" name="mode" value="hide"> Removed</label>
-    <label><input type="radio" name="mode" value="collapse"> Folded to a bar</label>
-    <label><input type="radio" name="mode" value="highlight"> Outlined</label>
-    <label><input type="radio" name="mode" value="off"> Left alone</label>
+    <label><input type="radio" name="mode" value="hide"> <span data-i18n="modeHide">Removed</span></label>
+    <label><input type="radio" name="mode" value="collapse"> <span data-i18n="modeCollapse">Folded to a bar</span></label>
+    <label><input type="radio" name="mode" value="highlight"> <span data-i18n="modeHighlight">Outlined</span></label>
+    <label><input type="radio" name="mode" value="off"> <span data-i18n="modeOff">Left alone</span></label>
   </div>
 </fieldset>
 
+<!-- The user's own words: posts with one are hidden like sponsored posts, on every site (words.js). -->
+<fieldset id="wordsBox">
+  <legend data-i18n="wordsLegend">Also hide posts with</legend>
+  <form id="wordForm">
+    <input type="text" id="wordInput" maxlength="60" autocomplete="off" spellcheck="false" data-i18n-placeholder="wordPlaceholder" data-i18n-aria-label="wordPlaceholder" placeholder="A word or a name">
+    <button type="submit" data-i18n="wordAdd">Hide</button>
+  </form>
+  <div class="spans" role="group" data-i18n-aria-label="forLabel">
+    <span data-i18n="forLabel">For</span>
+    <button type="button" data-span="week" data-i18n="forWeek">A week</button>
+    <button type="button" data-span="month" data-i18n="forMonth">A month</button>
+    <button type="button" data-span="always" data-i18n="forAlways">Always</button>
+  </div>
+  <ul id="words"></ul>
+  <p class="hint" data-i18n="wordsHint">Capitals and accents don’t matter, and longer words that start with it count too.</p>
+  <p class="hint" id="wordsHow"></p>
+</fieldset>
+
 <fieldset id="siteBox" hidden>
-  <legend>This site</legend>
-  <label class="row" id="siteRow"><span>Works on <b id="siteName"></b></span><input type="checkbox" id="siteOn"></label>
-  <label class="row phoneFb" hidden><span>Hide the “Open app” banner</span><input type="checkbox" id="hideAppBanner"></label>
-  <label class="row phoneFb" hidden><span>Open Messenger in the browser</span><input type="checkbox" id="messengerInBrowser"></label>
-  <label class="row phoneFb" hidden><span>Home-screen icon opens in Firefox</span><input type="checkbox" id="homeScreenInFirefox"></label>
-  <label class="row phoneFb" hidden><span>Select and copy text</span><input type="checkbox" id="selectText"></label>
-  <label class="row phoneFb" hidden><span>A bar under reels</span><input type="checkbox" id="videoBar"></label>
+  <legend data-i18n="siteLegend">This site</legend>
+  <label class="row" id="siteRow"><span><span data-i18n="worksOn">Works on</span> <b id="siteName"></b></span><input type="checkbox" id="siteOn"></label>
+  <label class="row phoneFb" hidden><span data-i18n="fbAppBanner">Hide the “Open app” banner</span><input type="checkbox" id="hideAppBanner"></label>
+  <label class="row phoneFb" hidden><span data-i18n="fbMessenger">Open Messenger in the browser</span><input type="checkbox" id="messengerInBrowser"></label>
+  <label class="row phoneFb" hidden><span data-i18n="fbHomeScreen">Home-screen icon opens in Firefox</span><input type="checkbox" id="homeScreenInFirefox"></label>
+  <label class="row phoneFb" hidden><span data-i18n="fbSelect">Select and copy text</span><input type="checkbox" id="selectText"></label>
+  <label class="row phoneFb" hidden><span data-i18n="fbVideoBar">A bar under reels</span><input type="checkbox" id="videoBar"></label>
 </fieldset>
 
 <fieldset id="siteFilters" hidden>
-  <legend>Labels on this site</legend>
+  <legend data-i18n="labelsLegend">Labels on this site</legend>
   <ul id="filters"></ul>
 </fieldset>
 
 <fieldset id="thisTab">
-  <legend>This tab</legend>
+  <legend data-i18n="tabLegend">This tab</legend>
   <p id="tabCount" hidden><b id="s-posts">–</b><span id="tabCountText"></span></p>
+  <p id="tabWords" hidden><b id="s-words">–</b><span id="tabWordsText"></span></p>
   <p id="note"></p>
 </fieldset>
 
 <fieldset id="soFar" hidden>
-  <legend>So far</legend>
-  <p id="caughtLine"><span id="caughtText"></span> <button class="link" id="seeWhere">See where</button></p>
+  <legend data-i18n="soFarLegend">So far</legend>
+  <p id="caughtLine"><span id="caughtText"></span> <button class="link" id="seeWhere" data-i18n="seeWhere">See where</button></p>
 </fieldset>
 
 <details>
-  <summary>More</summary>
-  <button class="link" id="forget" hidden>Forget what was learned on this site</button>
-  <label for="extraWords">Other words that mark a sponsored post</label>
-  <input type="text" id="extraWords" placeholder="comma-separated, e.g. Advert, Paid">
+  <summary data-i18n="more">More</summary>
+  <button class="link" id="forget" hidden data-i18n="forget">Forget what was learned on this site</button>
+  <label for="extraWords" data-i18n="extraWordsLabel">Other words that mark a sponsored post</label>
+  <input type="text" id="extraWords" data-i18n-placeholder="extraWordsPlaceholder" placeholder="comma-separated, e.g. Advert, Paid">
   <p class="dev" hidden>Reader: <span id="s-reader">–</span> · eye: <span id="s-eye">–</span> · both: <span id="s-both">–</span> · eye passes: <span id="s-looks">–</span> · last: <span id="s-lookMs">–</span> ms</p>
   <label class="check dev" hidden><input type="checkbox" id="eye"> Eye <small>reads the screen's pixels</small></label>
   <label class="check dev" hidden><input type="checkbox" id="reader"> Reader <small>instant, from layout</small></label>
   <label class="check dev" hidden><input type="checkbox" id="devHooks"> Developer hooks <small>unpacked builds only</small></label>
 </details>
 
-<footer>Nothing leaves your browser. No account, no server.</footer>
+<footer data-i18n="footer">Nothing leaves your browser. No account, no server.</footer>
 
+<script src="i18n.js"></script>
 <script type="module" src="popup.js"></script>

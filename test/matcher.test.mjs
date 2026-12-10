@@ -160,3 +160,29 @@ test('findBlobs separates words and joins letters', () => {
   assert.equal(blobs.length, 2);
   assert.ok(Math.abs(blobs[0].w - 1 - w) <= 2, `first blob is the whole word (${blobs[0].w} vs ${w})`);
 });
+
+test('a small grey label with a faint circled "i" after it, from a real page', () => {
+  // test/fixtures/skroutz-front-ad.json: the label as Chrome drew it on Skroutz's front page.
+  const f = JSON.parse(readFileSync(new URL('./fixtures/skroutz-front-ad.json', import.meta.url), 'utf8'));
+  const gray = Uint8Array.from(Buffer.from(f.gray, 'base64'));
+  const templates = decodeTemplates(f.templates.map((t) => ({ word: 'Ad', size: 11, weight: 500, w: t.w, h: t.h, pad: 2, b64: t.b64 })));
+  const hits = look(gray, f.w, f.h, templates);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].word, 'Ad');
+
+  // Without the "i", the ring is a letter like O: then "Ad" is the start of something longer.
+  const bg = gray[0];
+  const [x, y0, y1] = f.icon.stem;
+  for (let y = y0; y <= y1; y++) for (const dx of [-1, 0, 1]) gray[y * f.w + x + dx] = bg;
+  assert.equal(look(gray, f.w, f.h, templates).length, 0);
+});
+
+test('a white label on a dark ground, from a real page, drawn light on dark', () => {
+  // test/fixtures/skroutz-banner-ad.json: the label of a sponsor's banner as Chrome drew it.
+  const f = JSON.parse(readFileSync(new URL('./fixtures/skroutz-banner-ad.json', import.meta.url), 'utf8'));
+  const gray = Uint8Array.from(Buffer.from(f.gray, 'base64'));
+  const templates = decodeTemplates(f.templates.map((t) => ({ word: 'Ad', size: 13, weight: 600, w: t.w, h: t.h, pad: 2, b64: t.b64 })));
+  const hits = look(gray, f.w, f.h, templates);
+  assert.equal(hits.length, 1);
+  assert.ok(hits[0].score >= 0.95, `score ${hits[0].score}`);
+});

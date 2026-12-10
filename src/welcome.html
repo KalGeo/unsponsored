@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unsponsored is not working yet</title>
+<title data-i18n="welcomeOff">Unsponsored is not working yet</title>
 <style>
   :root { color-scheme: light dark; --ink: #16181d; --paper: #fff; --dim: #5b616e; }
   @media (prefers-color-scheme: dark) { :root { --ink: #f4f5f7; --paper: #1d1f24; --dim: #b3b8c2; } }
@@ -18,16 +18,17 @@
 <main>
   <header>
     <img src="../icons/icon-48.png" width="48" height="48" alt="">
-    <h1 id="title">Unsponsored is not working yet</h1>
+    <h1 id="title" data-i18n="welcomeOff">Unsponsored is not working yet</h1>
   </header>
   <div id="ask">
-    <p>To hide sponsored posts, it has to read the pages you open. Until you allow that, it can do nothing.</p>
-    <p class="dim">Nothing leaves your device.</p>
-    <p><button id="allow">Allow on all sites</button></p>
+    <p data-i18n="welcomeAsk">To hide sponsored posts, it has to read the pages you open. Until you allow that, it can do nothing.</p>
+    <p class="dim" data-i18n="welcomeLocal">Nothing leaves your device.</p>
+    <p><button id="allow" data-i18n="allowAll">Allow on all sites</button></p>
   </div>
   <div id="done" hidden>
-    <p>Reload any page you have open, and it starts.</p>
-    <p><button id="close">Done</button></p>
+    <p data-i18n="welcomeReload">Reload any page you have open, and it starts.</p>
+    <p><button id="close" data-i18n="done">Done</button></p>
   </div>
 </main>
+<script src="i18n.js"></script>
 <script src="welcome.js"></script>

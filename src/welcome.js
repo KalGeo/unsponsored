@@ -3,7 +3,7 @@ const ALL_SITES = { origins: ['<all_urls>'] };
 const show = (ok) => {
   document.getElementById('ask').hidden = ok;
   document.getElementById('done').hidden = !ok;
-  document.getElementById('title').textContent = document.title = ok ? 'Unsponsored is on' : 'Unsponsored is not working yet';
+  document.getElementById('title').textContent = document.title = t(ok ? 'welcomeOn' : 'welcomeOff');   // i18n.js
 };
 chrome.permissions.contains(ALL_SITES).then(show);
 // Asked straight from the click: Firefox only shows its question for a request made by one.

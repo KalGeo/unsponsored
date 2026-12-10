@@ -13,16 +13,42 @@
       with us), alone on its line at the bottom of its column
     - each card keeps its delivery line and label in a <footer> of its own, and the
       list has a <footer> too: footers that are not the page's
+    - between the rows, shelves as wide as a row: "Προτεινόμενα προϊόντα" with the
+      same "Ad" pill by its heading, at the TOP, and (not with ?discover) a brand's
+      shelf with a big picture and the pill at its BOTTOM
+    - in the first row, a card with a long description, which makes the promoted
+      cards beside it taller than what is drawn in them: their label ends up 70px
+      or so above the bottom of their box
   The word also stands where it must not count: at the start of a product's name,
   and inside a picture.
 
   What failed on code that did not know this layout: the eye took the icon after
   "Ad" for the start of another word ("Ad astra"), so it never saw the label; and the
-  extension learned "Διαφήμιση" from the footer and marked the footer's column.
+  extension learned "Διαφήμιση" from the footer and marked the footer's column
+  (1.0.9). A shelf was no list item, since nothing beside it is as wide; and a label
+  had one placement, so "Ad" at the top of the shelf was outside the filter the cards
+  taught (1.0.10). A stretched card's label was measured from the bottom of its box,
+  beyond the filter's reach, and then only the part of the card with the label could
+  be hidden, or nothing (1.0.11, first cut).
 
   Variants, by query string:
-    ?discover   install no filter: the extension has to find "Ad" by itself, and
-                nothing in the page's footer
+    ?banner     a sponsor's banner over the list, the way Skroutz draws one: a band
+                as wide as the window, holding a picture 172px high with "Ad" in
+                its bottom right corner, white on a translucent dark pill (the
+                cards' pill, light on dark), and under it an offer of the shop's
+                own. The page's main part is narrower than the band, so the
+                banner is no entry of a list: only a confirmed filter takes it, on
+                the eye's word, and only the picture, not the offer.
+    ?home       the shop's front page instead: a masonry of cards in five columns, "Ad"
+                smaller (11px) and above the product's name, 60-110px from the
+                bottom of the card. With &discover, after the shop's list has taught
+                the filter (40px or so), the eye has to take it further.
+    ?discover   install no filter: the extension has to find "Ad" by itself, at the
+                bottom of the cards, then (once that is confirmed) at the top of the
+                shelf, and nothing in the page's footer. Without the brand's shelf: a
+                block as wide as the shelf with the label at the bottom would make
+                the label at the top of one look like a word in a block of a known
+                kind, which the extension does not learn from (content.js, pass).
 -->
 <style>
   html { background: #fff; }
@@ -41,12 +67,41 @@
   .card .price { margin: 4px 6px 0; font-size: 18px; line-height: 24px; font-weight: bold; }
   .card .foot { margin: 4px 6px 12px; }
   .card .ship { font-size: 13px; line-height: 18px; }
-  .card .lab { display: inline-block; margin-top: 8px; padding: 5px 4px 5px 6px; border-radius: 4px; background: #f8f8f8; font-size: 13px; line-height: 16px; color: #707070; }
-  .card .lab::after {
+  .lab { display: inline-block; margin-top: 8px; padding: 5px 4px 5px 6px; border-radius: 4px; background: #f8f8f8; font-size: 13px; line-height: 16px; color: #707070; }
+  .lab::after {
     content: ""; display: inline-block; width: 12px; height: 14px; margin-left: 4px; vertical-align: -3px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='5.4' fill='none' stroke='%23707070' stroke-width='1.2'/%3E%3Crect x='5.4' y='5' width='1.2' height='4' fill='%23707070'/%3E%3Crect x='5.4' y='2.6' width='1.2' height='1.3' fill='%23707070'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
   }
+  .shelf { grid-column: 1 / -1; padding: 16px 0 8px; }
+  .shelf h3 { display: flex; align-items: center; gap: 16px; margin: 0 0 12px; font-size: 20px; line-height: 28px; }
+  .shelf h3 .lab { margin: 0; font-weight: normal; }
+  .shelf .tiles { display: flex; gap: 16px; }
+  .shelf .tile { width: 180px; font-size: 13px; line-height: 18px; }
+  .shelf .tile canvas { display: block; width: 180px; height: 120px; border-radius: 8px; }
+  .shelf .tile b { display: block; margin-top: 4px; font-size: 15px; }
+  .brand { grid-column: 1 / -1; display: flex; flex-direction: column; border: 1px solid #eee; border-radius: 8px; overflow: hidden; }
+  .brand canvas { display: block; width: 100%; height: 240px; }
+  .brand .about { display: flex; justify-content: space-between; align-items: flex-end; padding: 12px 16px 12px; }
+  .brand .about .lab { margin: 0; }
   .listing-foot { margin: 20px 0 0; font-size: 13px; color: #707070; }
+  .page > main { width: 1256px; margin: 0 auto; box-sizing: border-box; }
+  section.top { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 0 8px; }
+  section.top .content { position: relative; width: 1192px; height: 172px; border-radius: 8px; overflow: hidden; }
+  section.top canvas { display: block; width: 100%; height: 100%; }
+  section.top .lab { position: absolute; right: 8px; bottom: 5px; margin: 0; color: #fff; font-weight: 600; background: rgba(26, 28, 34, 0.24); }
+  section.top .lab::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='5.4' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3Crect x='5.4' y='5' width='1.2' height='4' fill='%23fff'/%3E%3Crect x='5.4' y='2.6' width='1.2' height='1.3' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  section.top .peek { width: 1192px; height: 38px; line-height: 38px; text-align: center; border-radius: 6px; background: #ffd60a; font-size: 13px; font-weight: bold; }
+  ul.tl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 230px); grid-auto-rows: 2px; column-gap: 16px; align-items: start; }
+  .tc { display: flex; flex-direction: column; padding-bottom: 10px; border-radius: 8px; background: #fff; }
+  .tc canvas { display: block; width: 100%; border-radius: 8px; }
+  .tc .row { height: 22px; margin-top: 6px; text-align: right; }
+  .tc h3 { margin: 4px 6px 0; font-size: 13px; line-height: 17px; font-weight: 500; }
+  .tc .price { margin: 8px 6px 0; font-size: 14px; line-height: 20px; font-weight: bold; }
+  .tc .badge { align-self: flex-start; margin: 4px 6px 0; padding: 1px 4px; font-size: 12px; line-height: 18px; background: #fde68a; border-radius: 4px; }
+  .lab.small { margin: 0; padding: 3px 3px 3px 5px; font-size: 11px; line-height: 14px; }
+  .lab.small::after { width: 10px; height: 11px; background-size: 10px 10px; vertical-align: -2px; margin-left: 3px; }
   footer.site { margin-top: 24px; padding: 24px 32px 40px; background: #f5f5f5; }
   footer.site .cols { display: flex; gap: 20px; }
   footer.site .col { width: 260px; }
@@ -60,7 +115,7 @@
 <main>
   <h1>Ακουστικά</h1>
   <ol class="list" id="list"></ol>
-  <footer class="listing-foot">Σελίδα 1 από 1 · 12 προϊόντα</footer>
+  <footer class="listing-foot">Σελίδα 1 από 1 · 16 προϊόντα</footer>
 </main>
 <footer class="site">
   <div class="cols">
@@ -86,7 +141,7 @@
   // spec: a line under the name, which makes a card (and its row) taller.
   const products = [
     { cat: 'Handsfree', name: 'Ενσύρματα ακουστικά USB-C λευκά', price: '19,95 €', ad: true },
-    { cat: 'Headphones', name: 'Ασύρματα ακουστικά Over Ear με 76 ώρες λειτουργίας', price: '42,20 €' },
+    { cat: 'Headphones', name: 'Ασύρματα ακουστικά Over Ear με 76 ώρες λειτουργίας', spec: 'Bluetooth 5.3, 76 ώρες μπαταρία, αναδιπλούμενα, με θήκη μεταφοράς και καλώδιο 3.5mm για ενσύρματη σύνδεση σε υπολογιστή ή κονσόλα', price: '42,20 €' },
     { cat: 'Gaming Headsets', name: 'Gaming headset με μικρόφωνο για PC και κονσόλες', price: '44,15 €', ad: true },
     { cat: 'Headphones', name: 'Ad astra: ακουστικά On Ear για παιδιά', price: '39,10 €' },
     { cat: 'Bluetooth Handsfree', name: 'Ακουστικά In Ear με θήκη φόρτισης', price: '89,00 €' },
@@ -97,10 +152,17 @@
     { cat: 'Handsfree', name: 'Ενσύρματα ακουστικά 3.5mm', price: '9,90 €' },
     { cat: 'Gaming Headsets', name: 'Ασύρματο gaming headset', spec: 'Σύνδεση: USB, Bluetooth', price: '55,80 €', ad: true },
     { cat: 'Headphones', name: 'Ακουστικά Over Ear, μαύρα', price: '34,85 €' },
+    // Enough rows that, with the promoted cards removed and the rest closing up, the
+    // grid still has two full rows for a shelf to be as wide as (blocks.js, rowsSpanned).
+    { cat: 'Handsfree', name: 'Ενσύρματα ακουστικά με μικρόφωνο', price: '14,90 €' },
+    { cat: 'Headphones', name: 'Ακουστικά On Ear, μπλε', price: '27,50 €' },
+    { cat: 'Bluetooth Handsfree', name: 'Ακουστικά In Ear για τρέξιμο', price: '49,00 €' },
+    { cat: 'Gaming Headsets', name: 'Gaming headset με RGB φωτισμό', price: '64,90 €' },
   ];
 
   const list = document.getElementById('list');
-  products.forEach((p, idx) => {
+  if (q.has('banner') && !q.has('home')) banner();
+  if (q.has('home')) { list.remove(); home(); } else products.forEach((p, idx) => {
     const li = document.createElement('li');
     li.className = 'card';
     li.innerHTML = '<canvas width="283" height="190"></canvas><div class="cat"></div><h2></h2><div class="stars">★★★★☆ (88)</div><div class="price"></div><footer class="foot"><div class="ship">Παράδοση έως Δευ, 14 Δεκ</div></footer>';
@@ -118,11 +180,106 @@
       lab.className = 'lab';
       lab.textContent = 'Ad';
       li.querySelector('.foot').append(lab);
-      truth.push({ el: lab, word: 'Ad', block: li });
+      truth.push({ el: lab, word: 'Ad', block: li, edge: 'bottom' });
     }
     list.append(li);
     picture(li.querySelector('canvas'), idx + 11, 'Ad');
+    if (idx === 3) list.append(shelf());
+    if (idx === 7 && !q.has('discover')) list.append(brand());
   });
+
+  // A pill like a card's, for a shelf.
+  function pill() {
+    const lab = document.createElement('span');
+    lab.className = 'lab';
+    lab.textContent = 'Ad';
+    return lab;
+  }
+  // "Προτεινόμενα προϊόντα": the label by the heading, at the top.
+  function shelf() {
+    const li = document.createElement('li');
+    li.className = 'shelf';
+    li.innerHTML = '<h3>Προτεινόμενα προϊόντα</h3><div class="tiles"></div>';
+    const lab = pill();
+    li.querySelector('h3').append(lab);
+    ['Καλώδιο USB-C 1m', 'Αντάπτορας 3.5mm', 'Θήκη ακουστικών', 'Μαξιλαράκια αφρού', 'Βάση ακουστικών', 'Καλώδιο προέκτασης'].forEach((name, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.innerHTML = '<canvas width="180" height="120"></canvas><span></span><b>12,90 €</b>';
+      tile.querySelector('span').textContent = name;
+      li.querySelector('.tiles').append(tile);
+      picture(tile.querySelector('canvas'), i + 41, '');
+    });
+    truth.push({ el: lab, word: 'Ad', block: li, edge: 'top' });
+    return li;
+  }
+  // A brand's shelf: a big picture, a line about it, the label at the bottom.
+  function brand() {
+    const li = document.createElement('li');
+    li.className = 'brand';
+    li.innerHTML = '<canvas width="1192" height="240"></canvas><div class="about"><span>Ακουστικά οστικής αγωγιμότητας για τρέξιμο</span></div>';
+    const lab = pill();
+    li.querySelector('.about').append(lab);
+    picture(li.querySelector('canvas'), 51, '');
+    truth.push({ el: lab, word: 'Ad', block: li, edge: 'bottom' });
+    return li;
+  }
+  // A sponsor's banner over the list, in a band as wide as the window, with an offer under it.
+  function banner() {
+    const main = document.querySelector('main');
+    const page = document.createElement('div');
+    page.className = 'page';
+    main.before(page);
+    const top = document.createElement('section');
+    top.className = 'top';
+    top.innerHTML = '<div class="content"><canvas width="1192" height="172"></canvas></div><div class="peek">Κέρδισε 30€ κουπόνι + 1 ακόμα προσφορά</div>';
+    const lab = pill();
+    top.querySelector('.content').append(lab);
+    page.append(top, main);
+    // A sponsor's picture: smooth on the right, where the label sits, busy on the left.
+    const c = top.querySelector('canvas'), ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+    g.addColorStop(0, '#1d7bc4');
+    g.addColorStop(1, '#0b3f7d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 9; i++) {
+      ctx.fillStyle = ['#e8459b', '#f6c344', '#ffffff'][i % 3];
+      ctx.beginPath();
+      ctx.arc(60 + i * 55, 40 + (i * 37) % 100, 18 + (i * 7) % 20, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 44px Arial, sans-serif';
+    ctx.fillText('ΕΠΙΣΤΡΟΦΗ 10€', 560, 100);
+    truth.push({ el: lab, word: 'Ad', block: top.querySelector('.content'), edge: 'bottom' });
+  }
+  // The front page: a masonry of cards, the label above the name.
+  function home() {
+    document.querySelector('main h1').textContent = 'Προτεινόμενα για σένα';
+    const ul = document.createElement('ul');
+    ul.className = 'tl';
+    document.querySelector('main h1').after(ul);
+    const names = ['Χιονισμένο δέντρο 210εκ.', 'Κούπα με δεντράκια', 'Ρόδι κεραμικό κρεμαστό', 'Κερί αρωματικό σε βάζο με καπάκι', 'Στεφάνι πόρτας με κουκουνάρια και κόκκινες κορδέλες', 'Γιρλάντα LED 10μ.', 'Άγγελος διακοσμητικός', 'Ημερολόγιο αντίστροφης μέτρησης με σοκολατάκια', 'Χριστουγεννιάτικη κάλτσα', 'Μπάλες γυάλινες σετ 12', 'Φωτεινό αστέρι για την κορυφή του δέντρου', 'Τραπεζομάντιλο γιορτινό', 'Χιονόμπαλα μουσική', 'Μπισκότα σε μεταλλικό κουτί', 'Φάτνη ξύλινη', 'Πιτζάμες οικογενειακές', 'Ταρανδάκι λούτρινο', 'Σετ περιτυλίγματος δώρων', 'Κηροπήγιο ορειχάλκινο', 'Πουλόβερ με τάρανδο'];
+    const heights = [300, 180, 240, 200, 280, 220, 260, 190, 250, 210];
+    names.forEach((n, i) => {
+      const li = document.createElement('li');
+      li.className = 'tc';
+      li.innerHTML = `<canvas width="287" height="${heights[i % heights.length]}"></canvas><div class="row"></div><h3></h3><div class="price">${(9.5 + i * 3.7).toFixed(2).replace('.', ',')} €</div>`;
+      li.querySelector('h3').textContent = n;
+      for (let b = 0; b < (i >> 1) % 3; b++) li.insertAdjacentHTML('beforeend', `<div class="badge">${b ? 'Καλύτ. τιμή \'26' : '-20% · Top Deal'}</div>`);
+      ul.append(li);
+      picture(li.querySelector('canvas'), i + 61, i % 4 ? '' : 'Ad');
+      if ([0, 2, 3, 6, 9, 12, 15, 18].includes(i)) {
+        const lab = pill();
+        lab.classList.add('small');
+        li.querySelector('.row').append(lab);
+        truth.push({ el: lab, word: 'Ad', block: li, edge: 'bottom' });
+      }
+    });
+    // Each card spans as many 2px rows as it is tall: a masonry, as CSS grids make one.
+    for (const li of ul.children) li.style.gridRowEnd = `span ${Math.ceil((li.getBoundingClientRect().height + 16) / 2)}`;
+  }
   const partners = document.getElementById('partners');
 
   await document.fonts.ready;
@@ -135,15 +292,18 @@
       const w = await Harness.watch(truth);
       const footer = partners.hasAttribute('data-unsponsored') ? 'marked' : 'untouched';
       document.getElementById('result').textContent =
-        `${w.entries.map((e) => `${e.label}: ${e.state}`).join(', ') || 'no filter'} — ads ${w.ads.length}: bars ${w.bars}, gone ${w.gone}, untouched ${w.untouched} — wrong ${w.wrong.length} — footer ${footer}`;
+        `${w.entries.map((e) => `${e.label} ${e.edge}: ${e.state}`).sort().join(', ') || 'no filter'} — ads ${w.ads.length}: asks ${w.asks}, bars ${w.bars}, gone ${w.gone}, untouched ${w.untouched} — wrong ${w.wrong.length} — footer ${footer}`;
     }, 700);
     return;
   }
 
-  // What a user pointing at these cards would produce: the label's distance from the
-  // bottom of the card that sits furthest from it, plus some room.
-  const far = Math.max(...truth.map((t) => t.block.getBoundingClientRect().bottom - t.el.getBoundingClientRect().bottom));
-  const FILTERS = [{ v: 1, site: location.hostname, label: 'Ad', edge: 'bottom', reach: Math.ceil(far) + 12, scope: 'item', sizes: [13] }];
+  // What a user pointing at these labels would produce: for each edge, the label's
+  // distance from it in the block where it sits furthest from it, plus some room.
+  const far = (edge) => Math.max(...truth.filter((t) => t.edge === edge).map((t) => {
+    const b = t.block.getBoundingClientRect(), l = t.el.getBoundingClientRect();
+    return edge === 'bottom' ? b.bottom - l.bottom : l.top - b.top;
+  }));
+  const FILTERS = ['bottom', 'top'].filter((edge) => truth.some((t) => t.edge === edge)).map((edge) => ({ v: 1, site: location.hostname, label: 'Ad', edge, reach: Math.max(20, Math.ceil(far(edge)) + 12), scope: 'item', sizes: [13] }));
 
   const readerReport = Harness.readerCheck(truth, FILTERS);
   Harness.show(readerReport, null);

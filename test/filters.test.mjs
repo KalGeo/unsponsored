@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  normLabel, canonSite, validate, filterId, merge, addToStore, syncBuiltin, removeSite, applies, filtersForHost, knownLabels,
+  normLabel, canonSite, validate, filterId, merge, addToStore, syncBuiltin, removeSite, applies, filtersForHost, placements, rekey,
 } from '../src/filters.js';
 
 const base = { v: 1, site: 'x.com', label: 'Promoted' };
@@ -53,14 +53,70 @@ test('invalid filters are refused, not repaired', () => {
   for (const raw of bad) assert.equal(validate(raw), null, JSON.stringify(raw));
 });
 
-test('the id depends on site and label only', async () => {
+test('the id depends on site, label and edge only', async () => {
   const id = await filterId(validate(base));
   assert.match(id, /^[a-z2-7]{16}$/);
   assert.equal(id, '4y2fpozzyiyq4kah');   // pinned: changing the recipe would orphan everyone's filters
-  assert.equal(await filterId(validate({ ...base, label: ' promoted', edge: 'bottom', reach: 60, sizes: [12] })), id);
+  assert.equal(await filterId(validate({ ...base, label: ' promoted', edge: 'top', reach: 60, sizes: [12] })), id);
   assert.equal(await filterId(validate({ ...base, site: 'www.x.com' })), id);
   assert.notEqual(await filterId(validate({ ...base, site: 'y.com' })), id);
   assert.notEqual(await filterId(validate({ ...base, label: 'Sponsored' })), id);
+
+  const low = await filterId(validate({ ...base, edge: 'bottom' }));
+  assert.equal(low, 'wmmxy7ix4kxfv3kz');   // pinned too
+  assert.notEqual(low, id, 'the same label at the other edge is another filter');
+  assert.equal(await filterId(validate({ ...base, edge: 'bottom', reach: 60, scope: 'section', sizes: [13] })), low);
+});
+
+test('a filter kept under its id from before 1.0.11 moves to its id now, with what it matched', async () => {
+  const top = validate({ ...base, label: 'Sponsored' });
+  const bottom = validate({ ...base, edge: 'bottom', reach: 50, sizes: [13] });
+  const old = await filterId({ ...bottom, edge: 'top' });          // the recipe without the edge
+  const store = {
+    [await filterId(top)]: { filter: top, source: 'builtin', state: 'confirmed', enabled: true, created: 1 },
+    [old]: { filter: bottom, source: 'found', state: 'confirmed', enabled: false, created: 2 },
+  };
+  const evidence = { [old]: { hits: 5 } };
+  assert.equal(await rekey(store, evidence), true);
+  const now = await filterId(bottom);
+  assert.deepEqual(Object.keys(store).sort(), [await filterId(top), now].sort(), 'a top filter keeps its id');
+  assert.deepEqual(store[now], { filter: bottom, source: 'found', state: 'confirmed', enabled: false, created: 2 }, 'the user\'s switch moves with it');
+  assert.deepEqual(evidence, { [now]: { hits: 5 } });
+  assert.equal(await rekey(store, evidence), false, 'once');
+});
+
+test('a label confirmed at one edge may still be found at the other, painted the same', async () => {
+  const store = {};
+  const first = await addToStore(store, { ...base, label: 'Ad', edge: 'bottom', reach: 42, sizes: [13] }, 'found');
+  assert.equal(placements(store, 'www.x.com').get('ad'), null, 'not while the first is on trial');
+  store[first.id].state = 'confirmed';
+  assert.deepEqual(placements(store, 'www.x.com').get('ad'), { edges: ['bottom'], sizes: [13] });
+  assert.equal(placements(store, 'x.com').get('promoted'), undefined, 'a word with no filter: everything to find');
+
+  const top = await addToStore(store, { ...base, label: 'Ad', edge: 'top', reach: 40, sizes: [13] }, 'found');
+  assert.equal(Object.keys(store).length, 2, 'two filters for one label');
+  assert.equal(placements(store, 'x.com').get('ad'), null, 'both edges: nothing left to find');
+
+  delete store[top.id];
+  store[first.id].state = 'rejected';
+  assert.equal(placements(store, 'x.com').get('ad'), null, 'refused at one edge: not tried at the other');
+  await addToStore(store, { ...base, label: 'Sponsored', edge: 'bottom' }, 'mine');
+  assert.equal(placements(store, 'x.com').get('sponsored'), null, 'the user chose where it goes');
+});
+
+test('a filter the user makes takes the place of a trial at the other edge, not of a confirmed one', async () => {
+  const store = {};
+  const trial = await addToStore(store, { ...base, label: 'Ad', edge: 'bottom' }, 'found');
+  const other = await addToStore(store, { ...base, site: 'y.com', label: 'Ad', edge: 'bottom' }, 'found');
+  const mine = await addToStore(store, { ...base, label: 'Ad', edge: 'top' }, 'mine');
+  assert.deepEqual(mine.dropped, [trial.id]);
+  assert.equal(mine.changed, true);
+  assert.deepEqual(Object.keys(store).sort(), [mine.id, other.id].sort(), 'another site keeps its own');
+
+  const kept = await addToStore(store, { ...base, label: 'Sponsored', edge: 'bottom' }, 'found');
+  store[kept.id].state = 'confirmed';
+  assert.deepEqual((await addToStore(store, { ...base, label: 'Sponsored', edge: 'top' }, 'mine')).dropped, []);
+  assert.ok(store[kept.id], 'confirmed by its own record, it stays');
 });
 
 test('filters with the same identity combine', () => {
@@ -107,7 +163,7 @@ test('a user filter is added once, merges with itself, and never replaces a buil
   const store = {};
   const first = await addToStore(store, { ...base, sizes: [12] }, 'mine', 1);
   assert.equal(first.changed, true);
-  assert.deepEqual((await addToStore(store, { ...base, sizes: [12] }, 'mine', 2)), { id: first.id, changed: false });
+  assert.deepEqual((await addToStore(store, { ...base, sizes: [12] }, 'mine', 2)), { id: first.id, changed: false, dropped: [] });
   assert.equal((await addToStore(store, { ...base, reach: 200, sizes: [14] }, 'mine', 3)).changed, true);
   assert.deepEqual(store[first.id].filter.sizes, [12, 14]);
   assert.equal(store[first.id].filter.reach, 200);
@@ -161,7 +217,7 @@ test('who vouches for a filter decides how it starts, and who outranks whom', as
 
   store[id].state = 'rejected';
   assert.deepEqual(filtersForHost(store, 'x.com'), [], 'a rejected filter is not used');
-  assert.ok(knownLabels(store, 'www.x.com').has('promoted'), 'but the site still has its answer');
+  assert.equal(placements(store, 'www.x.com').get('promoted'), null, 'but the site still has its answer');
   assert.equal((await addToStore(store, { ...base, reach: 300 }, 'found')).changed, false, 'finding it again changes nothing');
   assert.equal(store[id].state, 'rejected');
 
@@ -176,3 +232,11 @@ test('who vouches for a filter decides how it starts, and who outranks whom', as
   assert.deepEqual(Object.values(store).filter((e) => e.filter.label === 'Advertisement').map((e) => [e.source, e.state]), [['builtin', 'confirmed']]);
 });
 
+
+test('the pages hear what the user said about banners and blocks further away', async () => {
+  const store = {};
+  const { id } = await addToStore(store, base, 'found', 1);
+  assert.deepEqual([filtersForHost(store, 'x.com')[0].banners, filtersForHost(store, 'x.com')[0].further], [undefined, undefined], 'not asked yet');
+  Object.assign(store[id], { banners: false, further: 120 });
+  assert.deepEqual([filtersForHost(store, 'x.com')[0].banners, filtersForHost(store, 'x.com')[0].further], [false, 120]);
+});

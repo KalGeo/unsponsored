@@ -1,0 +1,392 @@
+{
+  "lang": {
+    "message": "el"
+  },
+  "what": {
+    "message": "Δουλεύει δίπλα στο ad blocker σου"
+  },
+  "accessTitle": {
+    "message": "Δεν λειτουργεί ακόμα."
+  },
+  "accessText": {
+    "message": "Για να κρύβει τις χορηγούμενες αναρτήσεις, χρειάζεται πρόσβαση στις σελίδες που ανοίγεις. Τις ελέγχει μόνο για ετικέτες όπως «Χορηγούμενη», σε αυτή τη συσκευή, και δεν στέλνει τίποτα πουθενά."
+  },
+  "allowAll": {
+    "message": "Να επιτρέπεται σε όλα τα sites"
+  },
+  "modeLegend": {
+    "message": "Μια χορηγούμενη ανάρτηση"
+  },
+  "modeHide": {
+    "message": "Αφαιρείται"
+  },
+  "modeCollapse": {
+    "message": "Γίνεται μπάρα"
+  },
+  "modeHighlight": {
+    "message": "Πλαισιώνεται"
+  },
+  "modeOff": {
+    "message": "Μένει ως έχει"
+  },
+  "wordsLegend": {
+    "message": "Κρύψε και αναρτήσεις με"
+  },
+  "wordPlaceholder": {
+    "message": "Μια λέξη ή ένα όνομα"
+  },
+  "wordAdd": {
+    "message": "Κρύψε"
+  },
+  "forLabel": {
+    "message": "Για"
+  },
+  "forWeek": {
+    "message": "Μια εβδομάδα"
+  },
+  "forMonth": {
+    "message": "Έναν μήνα"
+  },
+  "forAlways": {
+    "message": "Πάντα"
+  },
+  "leftAlways": {
+    "message": "πάντα"
+  },
+  "leftDay": {
+    "message": "1 μέρα"
+  },
+  "leftDays": {
+    "message": "$1 μέρες"
+  },
+  "leftHour": {
+    "message": "1 ώρα"
+  },
+  "leftHours": {
+    "message": "$1 ώρες"
+  },
+  "wordRemove": {
+    "message": "Σταμάτα να κρύβεις «$1»"
+  },
+  "wordsHint": {
+    "message": "Κεφαλαία και τόνοι δεν μετράνε, και πιάνει και τις λέξεις που αρχίζουν έτσι: το «εκλογ» κρύβει και «εκλογές» και «εκλογών»."
+  },
+  "siteLegend": {
+    "message": "Αυτό το site"
+  },
+  "worksOn": {
+    "message": "Λειτουργεί στο"
+  },
+  "fbAppBanner": {
+    "message": "Κρύψε το banner «Άνοιγμα εφαρμογής»"
+  },
+  "fbMessenger": {
+    "message": "Άνοιγε το Messenger στον browser"
+  },
+  "fbHomeScreen": {
+    "message": "Το εικονίδιο στην αρχική οθόνη ανοίγει στον Firefox"
+  },
+  "fbSelect": {
+    "message": "Επιλογή και αντιγραφή κειμένου"
+  },
+  "fbVideoBar": {
+    "message": "Μπάρα κάτω από τα reels"
+  },
+  "labelsLegend": {
+    "message": "Ετικέτες σε αυτό το site"
+  },
+  "tabLegend": {
+    "message": "Αυτή η καρτέλα"
+  },
+  "soFarLegend": {
+    "message": "Μέχρι τώρα"
+  },
+  "seeWhere": {
+    "message": "Δες πού"
+  },
+  "more": {
+    "message": "Περισσότερα"
+  },
+  "forget": {
+    "message": "Ξέχνα ό,τι έμαθε σε αυτό το site"
+  },
+  "extraWordsLabel": {
+    "message": "Άλλες λέξεις που δείχνουν χορηγούμενη ανάρτηση"
+  },
+  "extraWordsPlaceholder": {
+    "message": "χωρισμένες με κόμμα, π.χ. Διαφήμιση, Προώθηση"
+  },
+  "footer": {
+    "message": "Τίποτα δεν φεύγει από τον browser σου. Χωρίς λογαριασμό, χωρίς server."
+  },
+  "saidConfirmed": {
+    "message": "κρύβονται"
+  },
+  "saidRejected": {
+    "message": "όχι διαφημίσεις εδώ"
+  },
+  "saidAsking": {
+    "message": "σε ρωτάει στη σελίδα"
+  },
+  "srcBuiltin": {
+    "message": "ενσωματωμένη"
+  },
+  "srcMine": {
+    "message": "δική σου"
+  },
+  "srcList": {
+    "message": "από λίστα · $1"
+  },
+  "srcFound": {
+    "message": "βρέθηκε εδώ · $1"
+  },
+  "bannersToo": {
+    "message": "και τα banner"
+  },
+  "bannersNot": {
+    "message": "όχι τα banner"
+  },
+  "ansHide": {
+    "message": "Να κρύβονται"
+  },
+  "ansNotAds": {
+    "message": "Δεν είναι διαφημίσεις"
+  },
+  "ansLeaveBanners": {
+    "message": "Άφησε τα banner"
+  },
+  "ansHideBanners": {
+    "message": "Κρύψε και τα banner"
+  },
+  "labelPlain": {
+    "message": "«$1»"
+  },
+  "labelAtBottom": {
+    "message": "«$1» κάτω"
+  },
+  "labelAtTop": {
+    "message": "«$1» πάνω"
+  },
+  "postsOne": {
+    "message": "1 χορηγούμενη ανάρτηση"
+  },
+  "postsMany": {
+    "message": "$1 χορηγούμενες αναρτήσεις"
+  },
+  "sitesOne": {
+    "message": "1 site"
+  },
+  "sitesMany": {
+    "message": "$1 sites"
+  },
+  "caughtOn": {
+    "message": "σε $1."
+  },
+  "tabOne_hide": {
+    "message": "χορηγούμενη ανάρτηση αφαιρέθηκε σε αυτή την καρτέλα"
+  },
+  "tabMany_hide": {
+    "message": "χορηγούμενες αναρτήσεις αφαιρέθηκαν σε αυτή την καρτέλα"
+  },
+  "tabOne_collapse": {
+    "message": "χορηγούμενη ανάρτηση έγινε μπάρα σε αυτή την καρτέλα"
+  },
+  "tabMany_collapse": {
+    "message": "χορηγούμενες αναρτήσεις έγιναν μπάρα σε αυτή την καρτέλα"
+  },
+  "tabOne_highlight": {
+    "message": "χορηγούμενη ανάρτηση πλαισιώθηκε σε αυτή την καρτέλα"
+  },
+  "tabMany_highlight": {
+    "message": "χορηγούμενες αναρτήσεις πλαισιώθηκαν σε αυτή την καρτέλα"
+  },
+  "tabOne_found": {
+    "message": "χορηγούμενη ανάρτηση βρέθηκε σε αυτή την καρτέλα"
+  },
+  "tabMany_found": {
+    "message": "χορηγούμενες αναρτήσεις βρέθηκαν σε αυτή την καρτέλα"
+  },
+  "tabWordsOne": {
+    "message": "ανάρτηση με λέξεις σου σε αυτή την καρτέλα"
+  },
+  "tabWordsMany": {
+    "message": "αναρτήσεις με λέξεις σου σε αυτή την καρτέλα"
+  },
+  "noteOff": {
+    "message": "Ανενεργό σε αυτό το site. Ενεργοποίησέ το ξανά πιο πάνω."
+  },
+  "noteNone": {
+    "message": "Καμία χορηγούμενη ανάρτηση σε αυτό το site ακόμα."
+  },
+  "noteNothing": {
+    "message": "Τίποτα να κάνει σε αυτό το site."
+  },
+  "noteLabels": {
+    "message": "Αναρτήσεις με την ετικέτα $1."
+  },
+  "noteReload": {
+    "message": "Ανανέωσε τη σελίδα για να ξεκινήσει εδώ."
+  },
+  "noteNA": {
+    "message": "Δεν είναι διαθέσιμο σε αυτή τη σελίδα."
+  },
+  "optionsTitle": {
+    "message": "Ρυθμίσεις Unsponsored"
+  },
+  "fbAppBannerNote": {
+    "message": "Η μπάρα στο κάτω μέρος της σελίδας που σου ζητά να ανοίξεις την εφαρμογή του Facebook."
+  },
+  "fbMessengerNote": {
+    "message": "Τα μηνύματά σου ανοίγουν εδώ, στην έκδοση του Facebook για υπολογιστή, αντί να ζητούν την εφαρμογή Messenger."
+  },
+  "fbHomeScreenNote": {
+    "message": "Το Facebook που πρόσθεσες στην αρχική οθόνη ανοίγει σε καρτέλα του Firefox, όχι σε δικό του παράθυρο. Αν το είχες προσθέσει πριν, αφαίρεσε το εικονίδιο και πρόσθεσέ το ξανά από το μενού του Firefox."
+  },
+  "fbSelectNote": {
+    "message": "Το Facebook δεν σε αφήνει να επιλέξεις το κείμενο μιας ανάρτησης. Με αυτό ενεργό, πάτησε παρατεταμένα πάνω του για να επιλέξεις όσο θέλεις, και μετά αντέγραψε. Τα σχόλια έχουν δική τους Αντιγραφή στο μενού του Facebook όταν τα πατάς παρατεταμένα."
+  },
+  "fbVideoBarNote": {
+    "message": "Δείχνει πόσο έχει παίξει ένα reel. Κράτα το δάχτυλό σου πάνω της και σύρε το, για να πας πίσω ή μπροστά."
+  },
+  "optionsFooter": {
+    "message": "Η απενεργοποίηση σε ένα site, και ό,τι βρήκε εκεί, είναι στο popup: πάτησε το Unsponsored στο μενού."
+  },
+  "caughtTitle": {
+    "message": "Τι έπιασε το Unsponsored"
+  },
+  "caughtNote": {
+    "message": "Μετριέται μόνο σε αυτή τη συσκευή: τίποτα δεν στέλνεται πουθενά, και τίποτα δεν μετριέται σε ιδιωτικό παράθυρο. Μια ανάρτηση μετράει κάθε φορά που τη δείχνει μια σελίδα, οπότε η ίδια ανάρτηση σε δύο επισκέψεις μετράει δύο φορές."
+  },
+  "caughtSummary": {
+    "message": "$1 σε $2, από τις $3."
+  },
+  "caughtNothing": {
+    "message": "Δεν έχει πιάσει τίποτα ακόμα."
+  },
+  "clearCount": {
+    "message": "Μηδένισε τη μέτρηση"
+  },
+  "clearSure": {
+    "message": "Πάτησε ξανά για μηδενισμό"
+  },
+  "welcomeOff": {
+    "message": "Το Unsponsored δεν λειτουργεί ακόμα"
+  },
+  "welcomeOn": {
+    "message": "Το Unsponsored είναι ενεργό"
+  },
+  "welcomeAsk": {
+    "message": "Για να κρύβει τις χορηγούμενες αναρτήσεις, πρέπει να διαβάζει τις σελίδες που ανοίγεις. Μέχρι να το επιτρέψεις, δεν μπορεί να κάνει τίποτα."
+  },
+  "welcomeLocal": {
+    "message": "Τίποτα δεν φεύγει από τη συσκευή σου."
+  },
+  "welcomeReload": {
+    "message": "Ανανέωσε όποια σελίδα έχεις ανοιχτή, και ξεκινά."
+  },
+  "done": {
+    "message": "Τέλος"
+  },
+  "actionNotWorking": {
+    "message": "Το Unsponsored δεν λειτουργεί ακόμα: πάτησε για να το επιτρέψεις"
+  },
+  "barHidden": {
+    "message": "ανάρτηση κρυμμένη · Εμφάνιση"
+  },
+  "barNotAd": {
+    "message": "Όχι διαφήμιση"
+  },
+  "barStop": {
+    "message": "Μην κρύβεις"
+  },
+  "barZone": {
+    "message": "120"
+  },
+  "askItemA": {
+    "message": "Είναι διαφήμιση;\nΓια κάθε «"
+  },
+  "askItemB": {
+    "message": "» σαν αυτό εδώ."
+  },
+  "askBannerA": {
+    "message": "Είναι διαφήμιση;\nΓια κάθε banner με «"
+  },
+  "askBannerB": {
+    "message": "» εδώ."
+  },
+  "askFurtherB": {
+    "message": "» τόσο μακριά από την άκρη εδώ."
+  },
+  "yes": {
+    "message": "Ναι"
+  },
+  "no": {
+    "message": "Όχι"
+  },
+  "bubbleTitle": {
+    "message": "Να κρύβονται αναρτήσεις με «$1»;"
+  },
+  "bubbleNote": {
+    "message": "Με κεφαλαία ή χωρίς τόνους, και λέξεις που αρχίζουν έτσι. Σε όλα τα sites."
+  },
+  "bubbleHide": {
+    "message": "Απόκρυψη"
+  },
+  "bubbleNotNow": {
+    "message": "Όχι τώρα"
+  },
+  "menuHide": {
+    "message": "Απόκρυψη αναρτήσεων με «%s» $1"
+  },
+  "spanWeek": {
+    "message": "για μια εβδομάδα"
+  },
+  "spanMonth": {
+    "message": "για έναν μήνα"
+  },
+  "spanAlways": {
+    "message": "για πάντα"
+  },
+  "noteHidden": {
+    "message": "Κρύβονται οι αναρτήσεις με «$1» $2."
+  },
+  "noteBad": {
+    "message": "Επίλεξε μια λέξη ή ένα όνομα για απόκρυψη: έως τέσσερις λέξεις."
+  },
+  "noteHereOne": {
+    "message": "Κρύφτηκε 1 σε αυτή τη σελίδα."
+  },
+  "noteHereMany": {
+    "message": "Κρύφτηκαν $1 σε αυτή τη σελίδα."
+  },
+  "noteNoneHere": {
+    "message": "Καμία σε αυτή τη σελίδα: φεύγουν μόνο αναρτήσεις και στοιχεία λίστας που την έχουν."
+  },
+  "noteAddress": {
+    "message": "Όχι σε αυτή τη σελίδα: η διεύθυνσή της έχει τη λέξη."
+  },
+  "noteOffHere": {
+    "message": "Το Unsponsored είναι κλειστό σε αυτό το site, οπότε εδώ μένουν."
+  },
+  "noteLeftAlone": {
+    "message": "Οι χορηγούμενες αναρτήσεις είναι στο «Μένει ως έχει», οπότε μένουν."
+  },
+  "undo": {
+    "message": "Αναίρεση"
+  },
+  "close": {
+    "message": "Κλείσιμο"
+  },
+  "wordsHowMenu": {
+    "message": "Από τη σελίδα: επίλεξε μια λέξη, δεξί κλικ, «Απόκρυψη αναρτήσεων με…»."
+  },
+  "wordsHowPhone": {
+    "message": "Από τη σελίδα: επίλεξε μια λέξη σε μια ανάρτηση."
+  },
+  "qOpen": {
+    "message": "«"
+  },
+  "qClose": {
+    "message": "»"
+  }
+}

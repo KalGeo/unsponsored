@@ -124,7 +124,7 @@ window.Harness = (() => {
     try { known = JSON.parse(root.dataset.unsponsoredDev || '{}'); } catch { /* not there */ }
     const blocks = truth.map((t) => t.block);
     const look = (b) => ({
-      marked: b.getAttribute(A) === 'ad', state: b.getAttribute(`${A}-state`), via: b.getAttribute(`${A}-via`),
+      marked: b.getAttribute(A) === 'ad', state: b.getAttribute(`${A}-state`), via: b.getAttribute(`${A}-via`), ask: b.getAttribute(`${A}-state`) === 'ask',
       shown: getComputedStyle(b).display !== 'none', bar: b.getAttribute(A) === 'ad' && /not an ad/i.test(getComputedStyle(b, '::after').content),
       height: Math.round(b.getBoundingClientRect().height),
     });
@@ -133,8 +133,10 @@ window.Harness = (() => {
       mode: root.getAttribute(`${A}-mode`),
       entries: known.entries || [], page: known.page || null,
       ads,
+      asks: ads.filter((a) => a.ask).length,
       bars: ads.filter((a) => a.bar).length,
-      gone: ads.filter((a) => a.marked && !a.shown).length,
+      // Takes no room: no box beside other cards, a pixel high elsewhere (content.css).
+      gone: ads.filter((a) => a.marked && (!a.shown || a.height <= 1)).length,
       untouched: ads.filter((a) => !a.marked).length,
       wrong: [...document.querySelectorAll(`[${A}="ad"]`)].filter((b) => !blocks.includes(b)).map((b) => b.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)),
     };
@@ -150,5 +152,20 @@ window.Harness = (() => {
     document.getElementById('result').textContent = [r, e, extra].filter(Boolean).join(' — ');
   }
 
-  return { rectOf, inView, picture, readerCheck, extensionCheck, watch, dev, save, show, sleep };
+  // Where a person would click to answer the question on a block: "Yes" or "No" at the
+  // right end of the strip across its top (content.css; answerAt in content.js). The
+  // first block that asks, brought on screen. Null when nothing asks.
+  function answerPoint(yes) {
+    const b = document.querySelector(`[${A}-state="ask"]`);
+    if (!b) return null;
+    let r = b.getBoundingClientRect();
+    if (r.top < 0 || r.top > innerHeight - 60) { b.scrollIntoView({ block: 'center' }); r = b.getBoundingClientRect(); }
+    const cs = getComputedStyle(b), over = b.hasAttribute(`${A}-shadow`);
+    const px = (v) => (over ? 0 : parseFloat(v) || 0);
+    const top = r.top + px(cs.borderTopWidth) + px(cs.paddingTop);
+    const right = r.right - px(cs.borderRightWidth) - px(cs.paddingRight);
+    return { x: Math.round(right - 6 - 22 - (yes ? 50 : 0)), y: Math.round(top + 20), kind: b.getAttribute(`${A}-ask`) };
+  }
+
+  return { rectOf, inView, picture, readerCheck, extensionCheck, watch, dev, save, show, sleep, answerPoint };
 })();

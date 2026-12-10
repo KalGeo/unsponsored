@@ -212,7 +212,7 @@ function inkBox(gray, w, h, bg, x0, x1, y0, y1) {
 // x0..x1 and a line's height above and below the word. Returns its box, how many
 // pixels it has, and how many ink pixels inside its box belong to something else
 // (the "i" inside a circled i).
-let shapeSeen = new Uint8Array(4096);
+let shapeSeen = new Uint8Array(4096), shapeCore = new Uint8Array(4096);
 function shapeFrom(gray, w, h, bg, e, x0, x1, y0, y1) {
   if (x0 < 0) x0 = 0;
   if (y0 < 0) y0 = 0;
@@ -220,7 +220,7 @@ function shapeFrom(gray, w, h, bg, e, x0, x1, y0, y1) {
   if (y1 >= h) y1 = h - 1;
   const ww = x1 - x0 + 1, wh = y1 - y0 + 1;
   if (ww < 1 || wh < 1) return null;
-  if (ww * wh > shapeSeen.length) shapeSeen = new Uint8Array(ww * wh);
+  if (ww * wh > shapeSeen.length) { shapeSeen = new Uint8Array(ww * wh); shapeCore = new Uint8Array(ww * wh); }
   const seen = shapeSeen.fill(0, 0, ww * wh);
   const isInk = (x, y) => { const d = gray[y * w + x] - bg; return d > INK / 2 || d < -INK / 2; };
   const stack = [];
@@ -251,14 +251,47 @@ function shapeFrom(gray, w, h, bg, e, x0, x1, y0, y1) {
     }
   }
   if (r < 0) return null;
+  const isCore = (x, y) => { const d = gray[y * w + x] - bg; return d > INK || d < -INK; };
   let inner = 0;
   for (let y = t + 1; y < b; y++) {
     for (let x = l + 1; x < r; x++) {
-      const d = gray[y * w + x] - bg;
-      if ((d > INK || d < -INK) && !seen[(y - y0) * ww + (x - x0)]) inner++;
+      if (isCore(x, y) && !seen[(y - y0) * ww + (x - x0)]) inner++;
     }
   }
-  return { l, r, t, b, n, inner };
+  // Small and light, what is inside can touch the outline through a pixel or two of
+  // anti-aliasing: Skroutz's front page draws its "Ad ⓘ" at 11px in grey, and the dot
+  // of the "i", 25 levels from the background, touches the ring (2026-12-10). So the
+  // outline is also followed through ink only, from where it meets the edges of the
+  // shape, and what it does not reach, 2px or more inside those edges, is inside too.
+  const core = shapeCore.fill(0, 0, ww * wh);
+  for (let y = t; y <= b; y++) {
+    for (let x = l; x <= r; x++) {
+      if (x > l + 1 && x < r - 1 && y > t + 1 && y < b - 1) continue;
+      if (!seen[(y - y0) * ww + (x - x0)] || !isCore(x, y)) continue;
+      core[(y - y0) * ww + (x - x0)] = 1;
+      stack.push(x, y);
+    }
+  }
+  while (stack.length) {
+    const y = stack.pop(), x = stack.pop();
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < l || nx > r || ny < t || ny > b) continue;
+        const k = (ny - y0) * ww + (nx - x0);
+        if (core[k] || !isCore(nx, ny)) continue;
+        core[k] = 1;
+        stack.push(nx, ny);
+      }
+    }
+  }
+  let held = 0;
+  for (let y = t + 2; y <= b - 2; y++) {
+    for (let x = l + 2; x <= r - 2; x++) {
+      if (isCore(x, y) && !core[(y - y0) * ww + (x - x0)]) held++;
+    }
+  }
+  return { l, r, t, b, n, inner: Math.max(inner, held) };
 }
 
 // Does the word stand alone on its line? A label does ("Ad · ◔", "Ad ⓘ"); "Ad astra"
