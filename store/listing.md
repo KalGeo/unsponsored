@@ -339,4 +339,10 @@ purposes, or used for credit).
   stores, with all of 1.0.10; on the Chrome Web Store it takes the place of
   1.0.9 once 1.0.6's review is done. One new permission, `contextMenus`, for
   the menu (its justification is above); it is not one of those that show the
-  user a warning, so the update installs without asking.
+  user a warning, so the update installs without asking. Submitted to Firefox Add-ons
+  on 2026-12-10 (Firefox and Firefox for Android), no errors or warnings, with
+  the source archive, release notes and notes to reviewers; the listing's
+  description got the line on the words, and "asks you before it hides
+  anything" in place of the bar. Chrome Web Store: the dashboard cannot be
+  driven by an extension (Chrome does not let one script the Web Store), so the
+  owner uploads it.
