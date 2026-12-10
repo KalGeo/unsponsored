@@ -278,4 +278,8 @@ purposes, or used for credit).
   the related posts at the side, which 1.0.8 left alone (docs/DESIGN.md). In
   outline mode the eye now also confirms blocks the reader outlined first.
   For both stores. No new permissions. The owner checked the Reddit page with
-  the new code before the release.
+  the new code before the release. Submitted to Firefox Add-ons on 2026-12-09
+  (Firefox and Firefox for Android), no errors or warnings, with the source
+  archive, release notes and notes to reviewers; awaiting review. Chrome Web
+  Store: the owner uploads it once 1.0.6's review is done (1.0.9 has all of
+  1.0.6).
