@@ -21,8 +21,8 @@ it says so.
 > code every day, but it still shows you the word "Sponsored". Unsponsored
 > finds that word and hides the post it belongs to.
 >
-> • Built for Facebook. On other sites it works the label out by itself, and
-> asks you before it hides anything: your answer holds for the whole site.
+> • Works on Facebook and other sites. Elsewhere than Facebook it works the
+> label out by itself, and asks you before it hides anything.
 > • Hides posts with your own words too: select a word and right-click it, or
 > type it, for a week, a month or always.
 > • Keep your ad blocker. This does the one job it cannot.
@@ -50,8 +50,8 @@ tracking").
 > code every day, but it still shows you the word "Sponsored". Unsponsored
 > finds that word and hides the post it belongs to.
 >
-> • Built for Facebook. On other sites it works the label out by itself, and
-> asks you before it hides anything: your answer holds for the whole site.
+> • Works on Facebook and other sites. Elsewhere than Facebook it works the
+> label out by itself, and asks you before it hides anything.
 > • Hides posts with your own words too: select a word and right-click it, or
 > type it, for a week, a month or always.
 > • Keep your ad blocker. This does the one job it cannot.
@@ -345,4 +345,8 @@ purposes, or used for credit).
   description got the line on the words, and "asks you before it hides
   anything" in place of the bar. Chrome Web Store: the dashboard cannot be
   driven by an extension (Chrome does not let one script the Web Store), so the
-  owner uploads it.
+  owner uploads it. The owner submitted it there the same day, after giving
+  the `contextMenus` justification and the words line in the description, and
+  rewording its first line: "Works on Facebook and other sites. Elsewhere than
+  Facebook it works the label out by itself, and asks you before it hides
+  anything." Firefox Add-ons' description got the same line.
