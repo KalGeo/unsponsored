@@ -341,7 +341,8 @@ purposes, or used for credit).
   the menu (its justification is above); it is not one of those that show the
   user a warning, so the update installs without asking. Submitted to Firefox Add-ons
   on 2026-12-10 (Firefox and Firefox for Android), no errors or warnings, with
-  the source archive, release notes and notes to reviewers; the listing's
+  the source archive, release notes and notes to reviewers; published within
+  the hour (the listing showed 1.0.11 the same afternoon). The listing's
   description got the line on the words, and "asks you before it hides
   anything" in place of the bar. Chrome Web Store: the dashboard cannot be
   driven by an extension (Chrome does not let one script the Web Store), so the
