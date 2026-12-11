@@ -388,5 +388,17 @@
   },
   "qClose": {
     "message": "”"
+  },
+  "wordsShown": {
+    "message": "Shown",
+    "description": "Before the list of ways posts with the user's words are shown"
+  },
+  "wordsLikeAds": {
+    "message": "Like sponsored posts",
+    "description": "The first way: whatever the user chose for sponsored posts"
+  },
+  "wordsLeftAlone": {
+    "message": "Sponsored posts are left alone, so these are too. Pick another way here to hide them anyway.",
+    "description": "Under that list, when sponsored posts are left alone and words follow them"
   }
 }

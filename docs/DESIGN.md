@@ -392,9 +392,16 @@ few key words. The owner chose, from four mock-ups, two ways in and the rest:
   (`muteFor`).
 - **What a hidden post looks like** is what the user's mode does with an ad:
   removed, a bar, an outline. A bar names the word, and its right end, *Stop
-  hiding*, takes the word out.
-- **Where**: every site, unless the extension is off on it or the mode is *left
-  alone*.
+  hiding*, takes the word out. Under the list of words, *Shown* can give them a
+  mode of their own (1.0.12; a user's request under the owner's Facebook post: ads
+  removed, posts with his words outlined). It starts at *Like sponsored posts*, so
+  nobody has anything more to click; it has no *left alone*, which the × beside a
+  word already does. `<html>` carries both modes (`data-unsponsored-mode`, and
+  `data-unsponsored-words` for blocks with `data-unsponsored-word`), and each rule
+  of content.css takes its mode from the one that fits the block, through an
+  `:is()` that keeps the specificity the rules had, so the asking rules still win.
+- **Where**: every site, unless the extension is off on it, or the posts with
+  words follow sponsored posts and those are *left alone*.
 
 A word matches the start of a word, after both are put in lower case without
 accents and with one kind of sigma; a Greek word written with its final ς also

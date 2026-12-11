@@ -5,7 +5,7 @@ const W = globalThis.Unsponsored.words;
 const t = globalThis.t;               // i18n.js: the browser's language, Greek or English
 const num = (n) => n.toLocaleString(globalThis.LANG);
 
-const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true, words: [], muteFor: 'week' };
+const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true, words: [], muteFor: 'week', wordsMode: 'same' };
 const PHONE_FB = ['hideAppBanner', 'messengerInBrowser', 'homeScreenInFirefox', 'selectText', 'videoBar'];
 const $ = (id) => document.getElementById(id);
 // How each way of finding did, under "More", in unpacked builds only.
@@ -64,7 +64,11 @@ $('forget').addEventListener('click', async () => {
 // Posts with one are hidden like sponsored posts, on every site. Each word is kept for
 // a day, a week or always; the span chosen last is the one offered next (a week at first).
 
+const WORD_MODES = ['same', 'hide', 'collapse', 'highlight'];
 function showWords(s) {
+  const how = WORD_MODES.includes(s.wordsMode) ? s.wordsMode : 'same';
+  $('wordsMode').value = how;
+  $('wordsLeftAlone').hidden = !(how === 'same' && s.mode === 'off');
   for (const b of document.querySelectorAll('.spans button')) b.setAttribute('aria-pressed', String(b.dataset.span === (s.muteFor in W.FOR ? s.muteFor : 'week')));
   const list = $('words');
   list.textContent = '';
@@ -86,6 +90,8 @@ function showWords(s) {
     list.append(li);
   }
 }
+
+$('wordsMode').addEventListener('change', async () => { await chrome.storage.local.set({ wordsMode: $('wordsMode').value }); load(); });
 
 $('wordForm').addEventListener('submit', async (e) => {
   e.preventDefault();

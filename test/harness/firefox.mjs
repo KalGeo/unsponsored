@@ -128,6 +128,7 @@ try {
   // the cards with it, and a real click on "Undo" in the note shows them again.
   for (const step of [
     { name: hide ? 'words: a word hides the cards with it' : 'words: a word marks the cards with it', query: '?words', test: (t) => /posts 3: marked 3/.test(t) && /wrong 0/.test(t) && (!hide || /gone 3/.test(t)) && (mode !== 'collapse' || /bars 3/.test(t)) },
+    { name: 'words: "Shown: Outlined" outlines them, whatever the mode for sponsored posts', query: '?words&outline', test: (t) => /posts 3: marked 3/.test(t) && /gone 0, outlined 3/.test(t) && /wrong 0/.test(t) },
     { name: 'words: "Hide posts with…" in the right-click menu hides the cards with it', query: '?words&menu', test: (t) => /posts 2: marked 2/.test(t) && /wrong 0/.test(t) && /offer closed — note open/.test(t) && (!hide || /gone 2/.test(t)), undo: true },
     { name: 'words: "Undo" in the note shows them again', test: (t) => /posts 2: marked 0/.test(t) && /note closed/.test(t) },
     { name: 'words: none left', query: '?words&clear', test: (t) => /marked 0/.test(t) && /wrong 0/.test(t) },

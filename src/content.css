@@ -1,6 +1,9 @@
 /* What happens to a block marked data-unsponsored="ad" depends on the mode set on
    <html>, and on whether the user is being asked about it (data-unsponsored-state:
-   "ask" or "confirmed"). */
+   "ask" or "confirmed"). A post with one of the user's words (data-unsponsored-word)
+   follows data-unsponsored-words instead, which is the mode unless the user chose
+   otherwise for words. Each rule's :is() keeps the specificity a single
+   html[...] [data-unsponsored="ad"] had, so the asking rules still come first. */
 
 /* The browser's own scroll anchoring must not hold on to something inside a marked
    block: a caption or a bar moves what is inside, and Chrome then moved the whole page
@@ -42,11 +45,11 @@ html[data-unsponsored-select] .native-text * {
 
 /* ---- outline: for checking ---- */
 
-html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"] {
+:is(html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="highlight"] [data-unsponsored="ad"]:where([data-unsponsored-word])) {
   outline: 3px solid #e02424 !important;
   outline-offset: -3px !important;
 }
-html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
+:is(html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="highlight"] [data-unsponsored="ad"]:where([data-unsponsored-word]))::before {
   content: "Unsponsored \25B8  " attr(data-unsponsored-via) " \00B7  " attr(data-unsponsored-state);
   display: block;
   padding: 3px 10px;
@@ -55,7 +58,7 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]::before {
   color: #fff;
   background: #e02424;
 }
-html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-word]::before {
+:is(html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="highlight"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-word]::before {
   content: "Unsponsored \25B8  " attr(data-unsponsored-word);
 }
 
@@ -133,7 +136,7 @@ html [data-unsponsored="ad"][data-unsponsored-state="ask"][data-unsponsored-shad
    its style attribute, as m.facebook.com does) gets its way: a bar left behind would
    be a box the feed no longer counts, and the page would jump (2026-12-06). */
 
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
   display: flex !important;
   flex-flow: row nowrap !important;
   justify-content: flex-start !important;
@@ -143,10 +146,10 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unspons
   min-height: 0 !important;
   cursor: pointer !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]) > * {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]):not([data-unsponsored-open]) > * {
   display: none !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
   content: var(--unsponsored-q1, "\201C") attr(data-unsponsored-label) var(--unsponsored-q2, "\201D") "  " var(--unsponsored-bar, "post hidden \00B7  Show") !important;
   display: block !important;
   position: static !important;
@@ -164,7 +167,7 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unspons
   /* The mark (icons/icon-small.svg), inline: nothing is fetched. */
   background: rgba(127, 127, 127, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%2316181D'/%3E%3Crect x='12' y='38' width='104' height='52' rx='26' fill='%23F4F5F7'/%3E%3Cpath d='M27 101 L101 27' stroke='%2316181D' stroke-width='36' stroke-linecap='round'/%3E%3Cpath d='M26.5 101.5 L101.5 26.5' stroke='%23FFD43B' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 10px 50% / 18px 18px !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
   content: var(--unsponsored-not-ad, "Not an ad") !important;
   display: block !important;
   position: static !important;
@@ -183,7 +186,7 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:not([data-unspons
 }
 /* A post hidden for one of the user's own words (words.js) says so, and its right end
    stops hiding that word, everywhere. */
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-word]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-word]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
   content: var(--unsponsored-stop, "Stop hiding") !important;
 }
 
@@ -192,7 +195,7 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-
    2026-12-05: the bar was squeezed into a narrow column beside the post, which still
    showed. There the block is one bar high, its inside unseen and cut off, and the two
    halves of the bar are laid over it. */
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open]):not([style*="display: none"]):not([style*="display:none"]) {
   display: block !important;
   position: relative !important;
   box-sizing: border-box !important;
@@ -202,7 +205,7 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-
   overflow: hidden !important;
   visibility: hidden !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::before {
   position: absolute !important;
   top: 4px !important;
   left: 0 !important;
@@ -213,7 +216,7 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-
   text-overflow: ellipsis !important;
   visibility: visible !important;
 }
-html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
+:is(html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="collapse"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-shadow]:not([data-unsponsored-state="ask"]):not([data-unsponsored-open])::after {
   position: absolute !important;
   top: 4px !important;
   right: 0 !important;
@@ -223,10 +226,10 @@ html[data-unsponsored-mode="collapse"] [data-unsponsored="ad"][data-unsponsored-
 
 /* Its outline's caption likewise sits over it, in the top right corner, away from
    where a label usually is: among what it draws it would take a cell of its grid. */
-html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-shadow] {
+:is(html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="highlight"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-shadow] {
   position: relative !important;
 }
-html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored-shadow]::before {
+:is(html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="highlight"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-shadow]::before {
   position: absolute !important;
   top: 0 !important;
   right: 0 !important;
@@ -245,8 +248,8 @@ html[data-unsponsored-mode="highlight"] [data-unsponsored="ad"][data-unsponsored
    Beside other cards (data-unsponsored-beside, set in content.js) a box left behind
    would be a hole in the row, so there the block goes entirely and the cards close up. */
 
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]),
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * {
+:is(html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="hide"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]),
+:is(html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="hide"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]) > * {
   flex: none !important;
   height: 1px !important;
   min-height: 0 !important;
@@ -257,10 +260,10 @@ html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored
   overflow: hidden !important;
   visibility: hidden !important;
 }
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * {
+:is(html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="hide"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]) > * {
   display: block !important;
 }
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:not([data-unsponsored-state="ask"]) > * > *,
-html[data-unsponsored-mode="hide"] [data-unsponsored="ad"][data-unsponsored-beside]:not([data-unsponsored-state="ask"]) {
+:is(html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="hide"] [data-unsponsored="ad"]:where([data-unsponsored-word])):not([data-unsponsored-state="ask"]) > * > *,
+:is(html[data-unsponsored-mode="hide"] [data-unsponsored="ad"]:where(:not([data-unsponsored-word])), html[data-unsponsored-words="hide"] [data-unsponsored="ad"]:where([data-unsponsored-word]))[data-unsponsored-beside]:not([data-unsponsored-state="ask"]) {
   display: none !important;
 }

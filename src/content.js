@@ -21,7 +21,7 @@
   const U = (globalThis.Unsponsored ||= {});
 
   const A = 'data-unsponsored';
-  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true, words: [], muteFor: 'week' };
+  const DEFAULTS = { mode: 'hide', eye: true, reader: true, extraWords: '', devHooks: true, offSites: [], hideAppBanner: true, messengerInBrowser: true, homeScreenInFirefox: true, selectText: true, videoBar: true, words: [], muteFor: 'week', wordsMode: 'same' };
   // What the page is told in the browser's language: Greek in a Greek browser, English
   // everywhere else (_locales).
   const T = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String));
@@ -290,13 +290,30 @@
   let held = null;                // { el, top, sy }: something on screen, where it was, and the scroll then
   const heights = new WeakMap();  // marked block -> its height (border box) when the observer last reported it
 
-  // Does the mode draw a marked block other than the site did? (content.css)
-  const altering = () => S.mode !== 'off';
+  // How posts with the user's words are shown: as sponsored posts are, unless the user
+  // chose another way for them in the popup (a user's request, 2026-12-11: sponsored posts
+  // removed, posts with his words outlined).
+  const wordMode = () => (['hide', 'collapse', 'highlight'].includes(S.wordsMode) ? S.wordsMode : S.mode);
+  const modeOf = (block) => (block.hasAttribute(`${A}-word`) ? wordMode() : S.mode);
+
+  // Does a mode draw a marked block other than the site did? (content.css)
+  const altering = () => S.mode !== 'off' || wordMode() !== 'off';
+
+  // Both modes go on <html>, where content.css reads them, once anything here can be marked.
+  function paintModes() {
+    if (active || finder) {
+      root.setAttribute(`${A}-mode`, S.mode);
+      root.setAttribute(`${A}-words`, wordMode());
+    } else {
+      root.removeAttribute(`${A}-mode`);
+      root.removeAttribute(`${A}-words`);
+    }
+  }
 
   // Is this block drawn other than the site drew it right now: removed, folded to a
   // bar, or outlined? (Not once the user has opened it.)
   function altered(block) {
-    return altering() && block.getAttribute(A) === 'ad' && !block.hasAttribute(`${A}-open`);
+    return block.getAttribute(A) === 'ad' && modeOf(block) !== 'off' && !block.hasAttribute(`${A}-open`);
   }
 
   // Has a marked block changed size since the observer last reported it?
@@ -686,7 +703,7 @@
   // Not in what the user is typing, nor in code, nor in the offer below.
   const NOT_TEXT = 'script, style, noscript, textarea, input, select, code, pre, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
-  const wordsOn = () => alive && !siteOff && S.mode !== 'off';
+  const wordsOn = () => alive && !siteOff && wordMode() !== 'off';
 
   function configureWords() {
     clearTimeout(expiryTimer);
@@ -706,6 +723,7 @@
     if (next) expiryTimer = setTimeout(configureWords, Math.min(next - now + 1000, 2 ** 31 - 1));
     if (wordsOn()) askMenus();
     if (wordsOn() && noMenu) wireOffer(); else closeOffer();
+    paintModes();
   }
 
   function makeFinder() {
@@ -1405,8 +1423,7 @@
   // Is this marked block shown as a bar right now? (Mirrors content.css.)
   function isBar(block) {
     if (block.hasAttribute(`${A}-open`)) return false;
-    const mode = S.mode;
-    return mode === 'collapse' && block.getAttribute(`${A}-state`) !== 'ask';
+    return modeOf(block) === 'collapse' && block.getAttribute(`${A}-state`) !== 'ask';
   }
 
   const MARK_SEL = `[${A}="ad"]`;
@@ -1539,14 +1556,14 @@
     const was = active;
     active = list.length > 0;
     if (active) {
-      root.setAttribute(`${A}-mode`, S.mode);
+      paintModes();
       wire();
       scheduleRead();
       scheduleLook(300);
       if (ON_FACEBOOK) for (const delay of [0, 1500, 5000]) setTimeout(appBanner, delay);
       if (!was) log('ready', S.mode, labels);
     } else if (was) {
-      root.removeAttribute(`${A}-mode`);
+      paintModes();
     }
     if (ON_FACEBOOK && !active) appBanner();
     if (SELECT_HERE) selectable();

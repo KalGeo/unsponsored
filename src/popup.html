@@ -55,6 +55,8 @@
   #words li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 10px; }
   #words b { font-weight: 600; }
   #words button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--line); color: var(--dim); font: 14px/22px system-ui, sans-serif; cursor: pointer; }
+  #wordsBox .shown { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+  #wordsBox .shown select { flex: 1 1 auto; min-width: 0; min-height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
   #wordsBox .hint { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   #note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dim); }
   #note.error { color: #d92d20; }
@@ -108,6 +110,16 @@
     <button type="button" data-span="always" data-i18n="forAlways">Always</button>
   </div>
   <ul id="words"></ul>
+  <!-- How these posts are shown: as sponsored posts are, unless the user picks another way. -->
+  <p class="shown"><label for="wordsMode" data-i18n="wordsShown">Shown</label>
+    <select id="wordsMode">
+      <option value="same" data-i18n="wordsLikeAds">Like sponsored posts</option>
+      <option value="hide" data-i18n="modeHide">Removed</option>
+      <option value="collapse" data-i18n="modeCollapse">Folded to a bar</option>
+      <option value="highlight" data-i18n="modeHighlight">Outlined</option>
+    </select>
+  </p>
+  <p class="hint" id="wordsLeftAlone" hidden data-i18n="wordsLeftAlone">Sponsored posts are left alone, so these are too. Pick another way here to hide them anyway.</p>
   <p class="hint" data-i18n="wordsHint">Capitals and accents don’t matter, and longer words that start with it count too.</p>
   <p class="hint" id="wordsHow"></p>
 </fieldset>

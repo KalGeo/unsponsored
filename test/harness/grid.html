@@ -143,7 +143,8 @@
 
   if (q.has('words')) {
     const said = q.has('menu') ? 'bakery' : 'sport';
-    Harness.dev({ cmd: 'set', values: { words: q.has('menu') || q.has('clear') ? [] : [{ word: 'Sport', until: 0, added: Date.now() }] } });
+    // ?outline: posts with the word are outlined, whatever the mode for sponsored posts.
+    Harness.dev({ cmd: 'set', values: { wordsMode: q.has('outline') ? 'highlight' : 'same', words: q.has('menu') || q.has('clear') ? [] : [{ word: 'Sport', until: 0, added: Date.now() }] } });
     const truth = [...document.querySelectorAll('article.card')].filter((b) => new RegExp(`(^|[^a-z])${said}`, 'i').test(b.textContent));
     if (q.has('menu')) {
       // As a person selects a word, then right-clicks it and chooses "Hide posts with…".
@@ -161,11 +162,11 @@
     }
     setInterval(() => {
       const A = 'data-unsponsored';
-      const look = (b) => ({ marked: b.hasAttribute(`${A}-word`), gone: getComputedStyle(b).display === 'none' || b.getBoundingClientRect().height <= 1, bar: /stop hiding/i.test(getComputedStyle(b, '::after').content) });
+      const look = (b) => ({ marked: b.hasAttribute(`${A}-word`), gone: getComputedStyle(b).display === 'none' || b.getBoundingClientRect().height <= 1, bar: /stop hiding/i.test(getComputedStyle(b, '::after').content), outlined: getComputedStyle(b).outlineStyle === 'solid' });
       const w = truth.map(look);
       const wrong = [...document.querySelectorAll(`[${A}-word]`)].filter((b) => !truth.includes(b));
       const offer = document.querySelector(`[${A}-offer]`), note = document.querySelector(`[${A}-note]`);
-      document.getElementById('result').textContent = `words — posts ${truth.length}: marked ${w.filter((x) => x.marked).length}, bars ${w.filter((x) => x.marked && x.bar).length}, gone ${w.filter((x) => x.marked && x.gone).length} — wrong ${wrong.length}${q.has('menu') ? ` — offer ${offer ? 'open' : 'closed'} — note ${note ? 'open' : 'closed'}` : ''}`;
+      document.getElementById('result').textContent = `words — posts ${truth.length}: marked ${w.filter((x) => x.marked).length}, bars ${w.filter((x) => x.marked && x.bar).length}, gone ${w.filter((x) => x.marked && x.gone).length}, outlined ${w.filter((x) => x.marked && x.outlined && !x.gone).length} — wrong ${wrong.length}${q.has('menu') ? ` — offer ${offer ? 'open' : 'closed'} — note ${note ? 'open' : 'closed'}` : ''}`;
     }, 700);
     return;
   }
